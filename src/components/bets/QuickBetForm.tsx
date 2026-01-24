@@ -1,0 +1,309 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult } from '@/types/bet';
+import { usToEu } from '@/lib/odds';
+import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
+import { toast } from 'sonner';
+
+const betSchema = z.object({
+  bet_date: z.string().min(1, 'Date requise'),
+  match_name: z.string().min(1, 'Match requis').max(200),
+  sport: z.string().min(1, 'Sport requis'),
+  league: z.string(),
+  bet_type: z.string().min(1, 'Type requis'),
+  selection: z.string().min(1, 'Sélection requise').max(200),
+  odds_taken: z.number().min(1.01, 'Cote minimum 1.01'),
+  units: z.number().min(0.01, 'Mise minimum 0.01'),
+  odds_open: z.number().optional(),
+  odds_close_book: z.number().optional(),
+  odds_close_fair: z.number().optional(),
+  result: z.enum(['WIN', 'LOSS', 'PUSH', 'PENDING']),
+  notes: z.string().optional(),
+});
+
+interface QuickBetFormProps {
+  onSubmit: (data: BetFormData) => void;
+  isLoading?: boolean;
+}
+
+export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [useUsOdds, setUseUsOdds] = useState(false);
+  const [selectedSport, setSelectedSport] = useState('');
+
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<BetFormData>({
+    resolver: zodResolver(betSchema),
+    defaultValues: {
+      bet_date: new Date().toISOString().split('T')[0],
+      result: 'PENDING',
+      units: 1,
+      league: '',
+      notes: '',
+    },
+  });
+
+  const watchedSport = watch('sport');
+
+  const handleOddsChange = (value: string, field: 'odds_taken' | 'odds_open' | 'odds_close_book' | 'odds_close_fair') => {
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return;
+
+    if (useUsOdds) {
+      setValue(field, usToEu(numValue));
+    } else {
+      setValue(field, numValue);
+    }
+  };
+
+  const onFormSubmit = (data: BetFormData) => {
+    onSubmit(data);
+    reset({
+      bet_date: new Date().toISOString().split('T')[0],
+      result: 'PENDING',
+      units: 1,
+      league: '',
+      notes: '',
+      match_name: '',
+      sport: '',
+      bet_type: '',
+      selection: '',
+      odds_taken: undefined,
+    });
+    toast.success('Pari ajouté avec succès !');
+  };
+
+  const leagues = selectedSport ? LEAGUES[selectedSport as keyof typeof LEAGUES] || [] : [];
+
+  return (
+    <Card className="border-2 border-primary/20">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Plus className="w-5 h-5 text-primary" />
+          Nouveau Pari Rapide
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+          {/* Row 1: Date, Match, Sport */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="bet_date">Date</Label>
+              <Input
+                id="bet_date"
+                type="date"
+                {...register('bet_date')}
+                className={errors.bet_date ? 'border-destructive' : ''}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="match_name">Match / Événement</Label>
+              <Input
+                id="match_name"
+                placeholder="Ex: Lakers vs Warriors"
+                {...register('match_name')}
+                className={errors.match_name ? 'border-destructive' : ''}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Sport</Label>
+              <Select 
+                onValueChange={(value) => {
+                  setValue('sport', value);
+                  setSelectedSport(value);
+                  setValue('league', '');
+                }}
+              >
+                <SelectTrigger className={errors.sport ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Choisir..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {SPORTS.map(sport => (
+                    <SelectItem key={sport.value} value={sport.value}>
+                      {sport.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Row 2: League, Type, Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>Ligue</Label>
+              <Select onValueChange={(value) => setValue('league', value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choisir..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {leagues.map(league => (
+                    <SelectItem key={league} value={league}>
+                      {league}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Type de pari</Label>
+              <Select onValueChange={(value) => setValue('bet_type', value)}>
+                <SelectTrigger className={errors.bet_type ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Choisir..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {BET_TYPES.map(type => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="selection">Sélection</Label>
+              <Input
+                id="selection"
+                placeholder="Ex: Lakers ML"
+                {...register('selection')}
+                className={errors.selection ? 'border-destructive' : ''}
+              />
+            </div>
+          </div>
+
+          {/* Row 3: Odds, Units, Result */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Cote</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">US</span>
+                  <Switch
+                    checked={useUsOdds}
+                    onCheckedChange={setUseUsOdds}
+                  />
+                </div>
+              </div>
+              <Input
+                type="number"
+                step="0.01"
+                placeholder={useUsOdds ? "-110 ou +150" : "1.90"}
+                onChange={(e) => handleOddsChange(e.target.value, 'odds_taken')}
+                className={errors.odds_taken ? 'border-destructive' : ''}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="units">Unités</Label>
+              <Input
+                id="units"
+                type="number"
+                step="0.1"
+                {...register('units', { valueAsNumber: true })}
+                className={errors.units ? 'border-destructive' : ''}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Résultat</Label>
+              <Select 
+                defaultValue="PENDING"
+                onValueChange={(value) => setValue('result', value as BetResult)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PENDING">⏳ En attente</SelectItem>
+                  <SelectItem value="WIN">✅ Gagné</SelectItem>
+                  <SelectItem value="LOSS">❌ Perdu</SelectItem>
+                  <SelectItem value="PUSH">➖ Push/Remb.</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-end">
+              <Button 
+                type="submit" 
+                className="w-full gradient-primary text-white"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Ajout...' : 'Ajouter'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Advanced Options */}
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAdvanced(!showAdvanced)}
+              className="text-muted-foreground"
+            >
+              {showAdvanced ? <ChevronUp className="w-4 h-4 mr-1" /> : <ChevronDown className="w-4 h-4 mr-1" />}
+              Options avancées (CLV)
+            </Button>
+
+            {showAdvanced && (
+              <div className="mt-4 p-4 bg-muted/50 rounded-lg space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>Cote d'ouverture</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder={useUsOdds ? "-110" : "1.90"}
+                      onChange={(e) => handleOddsChange(e.target.value, 'odds_open')}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cote clôture (book)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder={useUsOdds ? "-115" : "1.85"}
+                      onChange={(e) => handleOddsChange(e.target.value, 'odds_close_book')}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cote clôture (fair)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder={useUsOdds ? "-105" : "1.95"}
+                      onChange={(e) => handleOddsChange(e.target.value, 'odds_close_fair')}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="notes">Notes</Label>
+                  <Textarea
+                    id="notes"
+                    placeholder="Notes sur ce pari..."
+                    {...register('notes')}
+                    className="h-20"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

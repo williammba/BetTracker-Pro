@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useProfile } from '@/hooks/useProfile';
+import { useBets } from '@/hooks/useBets';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { StatsCards } from '@/components/dashboard/StatsCards';
+import { BankrollChart, SportsPieChart, BetTypeBarChart } from '@/components/dashboard/Charts';
+import { CLVAnalysis } from '@/components/dashboard/CLVAnalysis';
+import { QuickBetForm } from '@/components/bets/QuickBetForm';
+import { BetsHistory } from '@/components/bets/BetsHistory';
+import { OddsConverter } from '@/components/tools/OddsConverter';
+import { LogOut, LayoutDashboard, PlusCircle, List, Wrench, Loader2 } from 'lucide-react';
+
+export default function Dashboard() {
+  const { user, signOut } = useAuth();
+  const { profile } = useProfile();
+  const { bets, stats, isLoading, addBet, updateBet, deleteBet, isAdding } = useBets();
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  const currency = profile?.currency || 'EUR';
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-lg">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 className="text-xl md:text-2xl font-bold text-primary flex items-center gap-2">
+            🎯 BetTracker Pro
+          </h1>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-muted-foreground hidden md:block">
+              {user?.email}
+            </span>
+            <Button variant="outline" size="sm" onClick={signOut}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Déconnexion
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 md:w-auto md:inline-grid">
+            <TabsTrigger value="dashboard" className="gap-2">
+              <LayoutDashboard className="w-4 h-4" />
+              <span className="hidden md:inline">Dashboard</span>
+            </TabsTrigger>
+            <TabsTrigger value="new-bet" className="gap-2">
+              <PlusCircle className="w-4 h-4" />
+              <span className="hidden md:inline">Nouveau</span>
+            </TabsTrigger>
+            <TabsTrigger value="history" className="gap-2">
+              <List className="w-4 h-4" />
+              <span className="hidden md:inline">Historique</span>
+            </TabsTrigger>
+            <TabsTrigger value="tools" className="gap-2">
+              <Wrench className="w-4 h-4" />
+              <span className="hidden md:inline">Outils</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dashboard" className="space-y-6 animate-fade-in">
+            <StatsCards stats={stats} currency={currency} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <BankrollChart bets={bets} initialBankroll={stats.initialBankroll} />
+              <SportsPieChart bets={bets} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <BetTypeBarChart bets={bets} />
+              <CLVAnalysis stats={stats} />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="new-bet" className="animate-fade-in">
+            <QuickBetForm onSubmit={addBet} isLoading={isAdding} />
+          </TabsContent>
+
+          <TabsContent value="history" className="animate-fade-in">
+            <BetsHistory 
+              bets={bets} 
+              currency={currency}
+              onUpdateBet={updateBet}
+              onDeleteBet={deleteBet}
+            />
+          </TabsContent>
+
+          <TabsContent value="tools" className="space-y-6 animate-fade-in">
+            <OddsConverter />
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

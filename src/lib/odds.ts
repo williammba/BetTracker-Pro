@@ -73,8 +73,19 @@ export function formatPercent(value: number, decimals: number = 2): string {
 }
 
 /**
- * Format units with sign
+ * Format units/amount with sign and currency symbol
  */
-export function formatUnits(units: number): string {
-  return `${units >= 0 ? '+' : ''}${units.toFixed(2)}u`;
+export function formatUnits(amount: number, currency: string = 'EUR'): string {
+  const currencySymbols: Record<string, string> = {
+    'EUR': '€',
+    'USD': '$',
+    'GBP': '£',
+    'CAD': 'C$',
+    'CHF': 'CHF',
+    'XAF': 'FCFA',
+    'XOF': 'FCFA',
+  };
+  const symbol = currencySymbols[currency] || currency;
+  const sign = amount >= 0 ? '+' : '';
+  return `${sign}${amount.toFixed(2)} ${symbol}`;
 }

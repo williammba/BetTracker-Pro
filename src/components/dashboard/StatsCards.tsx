@@ -57,7 +57,7 @@ export function StatsCards({ stats, currency }: StatsCardsProps) {
               {formatCurrency(stats.totalProfit, currency)}
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatUnits(stats.totalProfit)} {t('units')}
+              {formatUnits(stats.totalProfit, currency)}
             </p>
           </div>
           <div className={cn("p-3 rounded-full", stats.totalProfit >= 0 ? 'bg-success/20' : 'bg-destructive/20')}>

@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Search, Trash2, ArrowUpDown } from 'lucide-react';
+import { Search, Trash2, ArrowUpDown, Edit2 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 interface BetsHistoryProps {
@@ -221,36 +222,39 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                         {bet.units}u
                       </TableCell>
                       <TableCell>
-                        {bet.result === 'PENDING' ? (
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-success hover:bg-success/20"
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 px-2 flex items-center gap-1 hover:bg-muted">
+                              {getResultBadge(bet.result)}
+                              <Edit2 className="w-3 h-3 ml-1 text-muted-foreground" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuItem 
                               onClick={() => handleQuickResult(bet, 'WIN')}
+                              className="text-success"
                             >
-                              ✅
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-destructive hover:bg-destructive/20"
+                              ✅ {t('won')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
                               onClick={() => handleQuickResult(bet, 'LOSS')}
+                              className="text-destructive"
                             >
-                              ❌
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2"
+                              ❌ {t('lost')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
                               onClick={() => handleQuickResult(bet, 'PUSH')}
                             >
-                              ➖
-                            </Button>
-                          </div>
-                        ) : (
-                          getResultBadge(bet.result)
-                        )}
+                              ➖ {t('push')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleQuickResult(bet, 'PENDING')}
+                              className="text-warning"
+                            >
+                              ⏳ {t('pending')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                       <TableCell className={cn(
                         "text-right font-mono font-medium",

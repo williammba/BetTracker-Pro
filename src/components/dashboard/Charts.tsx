@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, Legend } from 'recharts';
 import { useMemo } from 'react';
 import { SPORTS } from '@/types/bet';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface BankrollChartProps {
   bets: Bet[];
@@ -10,6 +11,8 @@ interface BankrollChartProps {
 }
 
 export function BankrollChart({ bets, initialBankroll }: BankrollChartProps) {
+  const { t, language } = useLanguage();
+  
   const chartData = useMemo(() => {
     // Sort bets by date
     const sortedBets = [...bets]
@@ -18,24 +21,25 @@ export function BankrollChart({ bets, initialBankroll }: BankrollChartProps) {
     
     // Calculate cumulative bankroll
     let cumulative = initialBankroll;
-    const data = [{ date: 'Début', bankroll: initialBankroll }];
+    const startLabel = language === 'fr' ? 'Début' : 'Start';
+    const data = [{ date: startLabel, bankroll: initialBankroll }];
     
     sortedBets.forEach(bet => {
       cumulative += bet.profit;
       data.push({
-        date: new Date(bet.bet_date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+        date: new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: '2-digit' }),
         bankroll: Number(cumulative.toFixed(2)),
       });
     });
 
     return data;
-  }, [bets, initialBankroll]);
+  }, [bets, initialBankroll, language]);
 
   return (
     <Card className="col-span-2">
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          📈 Évolution de la Bankroll
+          📈 {t('bankrollEvolution')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -45,7 +49,7 @@ export function BankrollChart({ bets, initialBankroll }: BankrollChartProps) {
             <XAxis dataKey="date" tick={{ fontSize: 12 }} />
             <YAxis tick={{ fontSize: 12 }} />
             <Tooltip 
-              formatter={(value: number) => [`${value.toFixed(2)} €`, 'Bankroll']}
+              formatter={(value: number) => [`${value.toFixed(2)}`, t('bankroll')]}
               contentStyle={{ 
                 backgroundColor: 'hsl(var(--card))', 
                 border: '1px solid hsl(var(--border))',
@@ -72,6 +76,8 @@ interface SportsPieChartProps {
 }
 
 export function SportsPieChart({ bets }: SportsPieChartProps) {
+  const { t } = useLanguage();
+  
   const chartData = useMemo(() => {
     const sportCounts: Record<string, number> = {};
     bets.forEach(bet => {
@@ -99,7 +105,7 @@ export function SportsPieChart({ bets }: SportsPieChartProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">🏆 Paris par Sport</CardTitle>
+        <CardTitle className="text-lg">🏆 {t('distributionBySport')}</CardTitle>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={250}>
@@ -138,6 +144,8 @@ interface BetTypeBarChartProps {
 }
 
 export function BetTypeBarChart({ bets }: BetTypeBarChartProps) {
+  const { t } = useLanguage();
+  
   const chartData = useMemo(() => {
     const typeStats: Record<string, { wins: number; losses: number; profit: number }> = {};
     
@@ -152,16 +160,16 @@ export function BetTypeBarChart({ bets }: BetTypeBarChartProps) {
 
     return Object.entries(typeStats).map(([type, stats]) => ({
       name: type,
-      Gagnés: stats.wins,
-      Perdus: stats.losses,
+      [t('wins')]: stats.wins,
+      [t('losses')]: stats.losses,
       Profit: Number(stats.profit.toFixed(2)),
     }));
-  }, [bets]);
+  }, [bets, t]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">📊 Performance par Type</CardTitle>
+        <CardTitle className="text-lg">📊 {t('performanceByType')}</CardTitle>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={250}>
@@ -177,8 +185,8 @@ export function BetTypeBarChart({ bets }: BetTypeBarChartProps) {
               }}
             />
             <Legend />
-            <Bar dataKey="Gagnés" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="Perdus" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+            <Bar dataKey={t('wins')} fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
+            <Bar dataKey={t('losses')} fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

@@ -219,7 +219,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                         {formatOdds(bet.odds_taken)}
                       </TableCell>
                       <TableCell className="text-right font-mono">
-                        {bet.units}u
+                        {bet.units.toFixed(2)} {currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -260,7 +260,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                         "text-right font-mono font-medium",
                         bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : ''
                       )}>
-                        {formatUnits(bet.profit)}
+                        {formatUnits(bet.profit, currency)}
                       </TableCell>
                       <TableCell className="text-right">
                         <AlertDialog>

@@ -9,8 +9,8 @@ import { BankrollChart, SportsPieChart, BetTypeBarChart } from '@/components/das
 import { CLVAnalysis } from '@/components/dashboard/CLVAnalysis';
 import { QuickBetForm } from '@/components/bets/QuickBetForm';
 import { BetsHistory } from '@/components/bets/BetsHistory';
-import { OddsConverter } from '@/components/tools/OddsConverter';
-import { LogOut, LayoutDashboard, PlusCircle, List, Wrench, Loader2 } from 'lucide-react';
+import { SettingsPage } from '@/components/settings/SettingsPage';
+import { LogOut, LayoutDashboard, PlusCircle, List, Settings, Loader2 } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
@@ -64,9 +64,9 @@ export default function Dashboard() {
               <List className="w-4 h-4" />
               <span className="hidden md:inline">Historique</span>
             </TabsTrigger>
-            <TabsTrigger value="tools" className="gap-2">
-              <Wrench className="w-4 h-4" />
-              <span className="hidden md:inline">Outils</span>
+            <TabsTrigger value="settings" className="gap-2">
+              <Settings className="w-4 h-4" />
+              <span className="hidden md:inline">Paramètres</span>
             </TabsTrigger>
           </TabsList>
 
@@ -95,8 +95,8 @@ export default function Dashboard() {
             />
           </TabsContent>
 
-          <TabsContent value="tools" className="space-y-6 animate-fade-in">
-            <OddsConverter />
+          <TabsContent value="settings" className="space-y-6 animate-fade-in">
+            <SettingsPage />
           </TabsContent>
         </Tabs>
       </main>

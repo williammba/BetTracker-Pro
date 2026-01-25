@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/hooks/useLanguage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 
 export function AuthPage() {
   const { signIn, signUp } = useAuth();
+  const { t, language } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
 
   const [loginEmail, setLoginEmail] = useState('');
@@ -27,7 +29,8 @@ export function AuthPage() {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success('Connexion réussie !');
+      const successMsg = language === 'fr' ? 'Connexion réussie !' : 'Login successful!';
+      toast.success(successMsg);
     }
 
     setIsLoading(false);
@@ -42,11 +45,33 @@ export function AuthPage() {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success('Compte créé avec succès !');
+      const successMsg = language === 'fr' ? 'Compte créé avec succès !' : 'Account created successfully!';
+      toast.success(successMsg);
     }
 
     setIsLoading(false);
   };
+
+  const realtimeTracking = language === 'fr' ? 'Suivi en temps réel' : 'Real-time Tracking';
+  const realtimeDesc = language === 'fr' 
+    ? "Visualisez l'évolution de votre bankroll avec des graphiques interactifs"
+    : "Visualize your bankroll evolution with interactive charts";
+  
+  const clvAnalysis = language === 'fr' ? 'Analyse CLV' : 'CLV Analysis';
+  const clvDesc = language === 'fr'
+    ? "Mesurez votre edge avec le Closing Line Value"
+    : "Measure your edge with Closing Line Value";
+  
+  const quickEntry = language === 'fr' ? 'Saisie rapide' : 'Quick Entry';
+  const quickEntryDesc = language === 'fr'
+    ? "Enregistrez vos paris en quelques secondes"
+    : "Record your bets in seconds";
+
+  const displayName = language === 'fr' ? "Nom d'affichage" : "Display Name";
+  const displayNamePlaceholder = language === 'fr' ? "Votre pseudo" : "Your username";
+  const welcomeSubtitle = language === 'fr' 
+    ? "Connectez-vous ou créez un compte pour gérer votre bankroll"
+    : "Sign in or create an account to manage your bankroll";
 
   return (
     <div className="min-h-screen flex">
@@ -54,7 +79,9 @@ export function AuthPage() {
       <div className="hidden lg:flex lg:w-1/2 gradient-primary p-12 flex-col justify-between">
         <div>
           <h1 className="text-4xl font-bold text-white mb-2">🎯 BetTracker Pro</h1>
-          <p className="text-white/80 text-lg">Gestion de Bankroll pour Paris Sportifs</p>
+          <p className="text-white/80 text-lg">
+            {language === 'fr' ? 'Gestion de Bankroll pour Paris Sportifs' : 'Sports Betting Bankroll Management'}
+          </p>
         </div>
         
         <div className="space-y-8">
@@ -63,8 +90,8 @@ export function AuthPage() {
               <TrendingUp className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">Suivi en temps réel</h3>
-              <p className="text-white/70">Visualisez l'évolution de votre bankroll avec des graphiques interactifs</p>
+              <h3 className="text-white font-semibold text-lg">{realtimeTracking}</h3>
+              <p className="text-white/70">{realtimeDesc}</p>
             </div>
           </div>
           
@@ -73,8 +100,8 @@ export function AuthPage() {
               <Target className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">Analyse CLV</h3>
-              <p className="text-white/70">Mesurez votre edge avec le Closing Line Value</p>
+              <h3 className="text-white font-semibold text-lg">{clvAnalysis}</h3>
+              <p className="text-white/70">{clvDesc}</p>
             </div>
           </div>
           
@@ -83,8 +110,8 @@ export function AuthPage() {
               <Zap className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">Saisie rapide</h3>
-              <p className="text-white/70">Enregistrez vos paris en quelques secondes</p>
+              <h3 className="text-white font-semibold text-lg">{quickEntry}</h3>
+              <p className="text-white/70">{quickEntryDesc}</p>
             </div>
           </div>
         </div>
@@ -99,33 +126,33 @@ export function AuthPage() {
             <div className="lg:hidden mb-4">
               <h1 className="text-2xl font-bold text-primary">🎯 BetTracker Pro</h1>
             </div>
-            <CardTitle className="text-2xl">Bienvenue</CardTitle>
+            <CardTitle className="text-2xl">{t('welcome')}</CardTitle>
             <CardDescription>
-              Connectez-vous ou créez un compte pour gérer votre bankroll
+              {welcomeSubtitle}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="login" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="login">Connexion</TabsTrigger>
-                <TabsTrigger value="signup">Inscription</TabsTrigger>
+                <TabsTrigger value="login">{t('login')}</TabsTrigger>
+                <TabsTrigger value="signup">{t('signup')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
+                    <Label htmlFor="login-email">{t('email')}</Label>
                     <Input
                       id="login-email"
                       type="email"
-                      placeholder="votre@email.com"
+                      placeholder="your@email.com"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       required
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Mot de passe</Label>
+                    <Label htmlFor="login-password">{t('password')}</Label>
                     <Input
                       id="login-password"
                       type="password"
@@ -140,7 +167,7 @@ export function AuthPage() {
                     className="w-full gradient-primary text-white"
                     disabled={isLoading}
                   >
-                    {isLoading ? 'Connexion...' : 'Se connecter'}
+                    {isLoading ? t('loggingIn') : t('loginButton')}
                   </Button>
                 </form>
               </TabsContent>
@@ -148,28 +175,28 @@ export function AuthPage() {
               <TabsContent value="signup">
                 <form onSubmit={handleSignup} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name">Nom d'affichage</Label>
+                    <Label htmlFor="signup-name">{displayName}</Label>
                     <Input
                       id="signup-name"
                       type="text"
-                      placeholder="Votre pseudo"
+                      placeholder={displayNamePlaceholder}
                       value={signupName}
                       onChange={(e) => setSignupName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
+                    <Label htmlFor="signup-email">{t('email')}</Label>
                     <Input
                       id="signup-email"
                       type="email"
-                      placeholder="votre@email.com"
+                      placeholder="your@email.com"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">Mot de passe</Label>
+                    <Label htmlFor="signup-password">{t('password')}</Label>
                     <Input
                       id="signup-password"
                       type="password"
@@ -185,7 +212,7 @@ export function AuthPage() {
                     className="w-full gradient-primary text-white"
                     disabled={isLoading}
                   >
-                    {isLoading ? 'Création...' : 'Créer un compte'}
+                    {isLoading ? t('signingUp') : t('signupButton')}
                   </Button>
                 </form>
               </TabsContent>

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useBets } from '@/hooks/useBets';
+import { useLanguage } from '@/hooks/useLanguage';
+import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatsCards } from '@/components/dashboard/StatsCards';
@@ -10,15 +12,21 @@ import { CLVAnalysis } from '@/components/dashboard/CLVAnalysis';
 import { QuickBetForm } from '@/components/bets/QuickBetForm';
 import { BetsHistory } from '@/components/bets/BetsHistory';
 import { SettingsPage } from '@/components/settings/SettingsPage';
-import { LogOut, LayoutDashboard, PlusCircle, List, Settings, Loader2 } from 'lucide-react';
+import { LogOut, LayoutDashboard, PlusCircle, List, Settings, Loader2, Moon, Sun } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
   const { profile } = useProfile();
   const { bets, stats, isLoading, addBet, updateBet, deleteBet, isAdding } = useBets();
+  const { t } = useLanguage();
+  const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const currency = profile?.currency || 'EUR';
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
 
   if (isLoading) {
     return (
@@ -36,13 +44,25 @@ export default function Dashboard() {
           <h1 className="text-xl md:text-2xl font-bold text-primary flex items-center gap-2">
             🎯 BetTracker Pro
           </h1>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <span className="text-sm text-muted-foreground hidden md:block">
               {user?.email}
             </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-9 w-9"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </Button>
             <Button variant="outline" size="sm" onClick={signOut}>
               <LogOut className="w-4 h-4 mr-2" />
-              Déconnexion
+              <span className="hidden md:inline">{t('logout')}</span>
             </Button>
           </div>
         </div>
@@ -54,19 +74,19 @@ export default function Dashboard() {
           <TabsList className="grid w-full grid-cols-4 md:w-auto md:inline-grid">
             <TabsTrigger value="dashboard" className="gap-2">
               <LayoutDashboard className="w-4 h-4" />
-              <span className="hidden md:inline">Dashboard</span>
+              <span className="hidden md:inline">{t('dashboard')}</span>
             </TabsTrigger>
             <TabsTrigger value="new-bet" className="gap-2">
               <PlusCircle className="w-4 h-4" />
-              <span className="hidden md:inline">Nouveau</span>
+              <span className="hidden md:inline">{t('newBet')}</span>
             </TabsTrigger>
             <TabsTrigger value="history" className="gap-2">
               <List className="w-4 h-4" />
-              <span className="hidden md:inline">Historique</span>
+              <span className="hidden md:inline">{t('history')}</span>
             </TabsTrigger>
             <TabsTrigger value="settings" className="gap-2">
               <Settings className="w-4 h-4" />
-              <span className="hidden md:inline">Paramètres</span>
+              <span className="hidden md:inline">{t('settings')}</span>
             </TabsTrigger>
           </TabsList>
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useProfile } from '@/hooks/useProfile';
+import { useLanguage } from '@/hooks/useLanguage';
 import { useTheme } from 'next-themes';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -25,19 +26,15 @@ const LANGUAGES = [
   { value: 'en', label: '🇬🇧 English' },
 ];
 
-const ODDS_FORMATS = [
-  { value: 'EU', label: 'Européen (Décimal)', example: '2.50' },
-  { value: 'US', label: 'Américain', example: '+150' },
-];
-
 export function SettingsPage() {
   const { profile, updateProfile, isUpdating } = useProfile();
+  const { t, language, setLanguage: setAppLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   
   const [initialBankroll, setInitialBankroll] = useState<string>('');
   const [currency, setCurrency] = useState<string>('EUR');
   const [oddsFormat, setOddsFormat] = useState<string>('EU');
-  const [language, setLanguage] = useState<string>('fr');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('fr');
 
   useEffect(() => {
     if (profile) {
@@ -45,16 +42,14 @@ export function SettingsPage() {
       setCurrency(profile.currency || 'EUR');
       setOddsFormat(profile.preferred_odds_format || 'EU');
     }
-    // Load language from localStorage
-    const savedLang = localStorage.getItem('app_language') || 'fr';
-    setLanguage(savedLang);
-  }, [profile]);
+    setSelectedLanguage(language);
+  }, [profile, language]);
 
   const handleSave = () => {
     const bankrollValue = parseFloat(initialBankroll);
     
     if (isNaN(bankrollValue) || bankrollValue <= 0) {
-      toast.error('Le capital initial doit être un nombre positif');
+      toast.error(t('invalidBankroll'));
       return;
     }
 
@@ -64,13 +59,18 @@ export function SettingsPage() {
       preferred_odds_format: oddsFormat as 'EU' | 'US',
     });
 
-    // Save language to localStorage
-    localStorage.setItem('app_language', language);
+    // Update app language
+    setAppLanguage(selectedLanguage as 'fr' | 'en');
     
-    toast.success('Paramètres sauvegardés avec succès !');
+    toast.success(t('settingsSaved'));
   };
 
   const currencySymbol = CURRENCIES.find(c => c.value === currency)?.symbol || '€';
+
+  const oddsFormats = [
+    { value: 'EU', label: t('european'), example: '2.50' },
+    { value: 'US', label: t('american'), example: '+150' },
+  ];
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -78,10 +78,10 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <Settings className="w-5 h-5 text-primary" />
-            Paramètres
+            {t('settingsTitle')}
           </CardTitle>
           <CardDescription>
-            Configurez votre application selon vos préférences
+            {t('settingsDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -89,7 +89,7 @@ export function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="bankroll" className="flex items-center gap-2 text-sm font-medium">
               <DollarSign className="w-4 h-4 text-primary" />
-              Capital Initial
+              {t('initialCapital')}
             </Label>
             <div className="relative">
               <Input
@@ -107,7 +107,7 @@ export function SettingsPage() {
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Montant de départ de votre bankroll pour le calcul des statistiques
+              {t('initialCapitalDescription')}
             </p>
           </div>
 
@@ -115,11 +115,11 @@ export function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="currency" className="flex items-center gap-2 text-sm font-medium">
               <Globe className="w-4 h-4 text-primary" />
-              Devise
+              {t('currency')}
             </Label>
             <Select value={currency} onValueChange={setCurrency}>
               <SelectTrigger id="currency">
-                <SelectValue placeholder="Sélectionner une devise" />
+                <SelectValue placeholder={t('selectCurrency')} />
               </SelectTrigger>
               <SelectContent>
                 {CURRENCIES.map((curr) => (
@@ -130,7 +130,7 @@ export function SettingsPage() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Devise utilisée pour afficher vos montants
+              {t('currencyDescription')}
             </p>
           </div>
 
@@ -138,19 +138,19 @@ export function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="odds-format" className="flex items-center gap-2 text-sm font-medium">
               <Calculator className="w-4 h-4 text-primary" />
-              Format des cotes
+              {t('oddsFormat')}
             </Label>
             <Select value={oddsFormat} onValueChange={setOddsFormat}>
               <SelectTrigger id="odds-format">
-                <SelectValue placeholder="Sélectionner un format" />
+                <SelectValue placeholder={t('selectFormat')} />
               </SelectTrigger>
               <SelectContent>
-                {ODDS_FORMATS.map((format) => (
+                {oddsFormats.map((format) => (
                   <SelectItem key={format.value} value={format.value}>
                     <span className="flex items-center gap-2">
                       {format.label}
                       <span className="text-muted-foreground text-xs">
-                        (ex: {format.example})
+                        ({t('example')}: {format.example})
                       </span>
                     </span>
                   </SelectItem>
@@ -158,7 +158,7 @@ export function SettingsPage() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Format d'affichage des cotes dans l'application
+              {t('oddsFormatDescription')}
             </p>
           </div>
 
@@ -166,11 +166,11 @@ export function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="language" className="flex items-center gap-2 text-sm font-medium">
               <Globe className="w-4 h-4 text-primary" />
-              Langue
+              {t('language')}
             </Label>
-            <Select value={language} onValueChange={setLanguage}>
+            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
               <SelectTrigger id="language">
-                <SelectValue placeholder="Sélectionner une langue" />
+                <SelectValue placeholder={t('selectLanguage')} />
               </SelectTrigger>
               <SelectContent>
                 {LANGUAGES.map((lang) => (
@@ -181,7 +181,7 @@ export function SettingsPage() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Langue de l'interface utilisateur
+              {t('languageDescription')}
             </p>
           </div>
 
@@ -190,7 +190,7 @@ export function SettingsPage() {
             <div className="flex items-center justify-between">
               <Label htmlFor="dark-mode" className="flex items-center gap-2 text-sm font-medium">
                 <Moon className="w-4 h-4 text-primary" />
-                Mode Sombre
+                {t('darkMode')}
               </Label>
               <Switch
                 id="dark-mode"
@@ -199,9 +199,10 @@ export function SettingsPage() {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Activer le thème sombre pour réduire la fatigue oculaire
+              {t('darkModeDescription')}
             </p>
           </div>
+
           {/* Bouton Sauvegarder */}
           <div className="pt-4 border-t border-border/50">
             <Button 
@@ -212,12 +213,12 @@ export function SettingsPage() {
               {isUpdating ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Sauvegarde...
+                  {t('saving')}
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 mr-2" />
-                  Sauvegarder les paramètres
+                  {t('saveSettings')}
                 </>
               )}
             </Button>

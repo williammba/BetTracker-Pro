@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Bet, SPORTS, BetResult } from '@/types/bet';
 import { formatOdds, formatCurrency, formatUnits } from '@/lib/odds';
+import { useLanguage } from '@/hooks/useLanguage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Search, Filter, Trash2, Edit, Calendar, ArrowUpDown } from 'lucide-react';
+import { Search, Trash2, ArrowUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface BetsHistoryProps {
@@ -23,6 +23,7 @@ type SortField = 'bet_date' | 'profit' | 'odds_taken' | 'units';
 type SortOrder = 'asc' | 'desc';
 
 export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHistoryProps) {
+  const { t, language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSport, setFilterSport] = useState<string>('all');
   const [filterResult, setFilterResult] = useState<string>('all');
@@ -36,13 +37,13 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
   const getResultBadge = (result: BetResult) => {
     switch (result) {
       case 'WIN':
-        return <Badge className="bg-success text-success-foreground">✅ Gagné</Badge>;
+        return <Badge className="bg-success text-success-foreground">✅ {t('won')}</Badge>;
       case 'LOSS':
-        return <Badge variant="destructive">❌ Perdu</Badge>;
+        return <Badge variant="destructive">❌ {t('lost')}</Badge>;
       case 'PUSH':
-        return <Badge variant="secondary">➖ Push</Badge>;
+        return <Badge variant="secondary">➖ {t('push')}</Badge>;
       case 'PENDING':
-        return <Badge variant="outline" className="border-warning text-warning">⏳ En attente</Badge>;
+        return <Badge variant="outline" className="border-warning text-warning">⏳ {t('pending')}</Badge>;
     }
   };
 
@@ -92,11 +93,15 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
     onUpdateBet({ id: bet.id, data: { result, profit } });
   };
 
+  const displayedText = language === 'fr' 
+    ? `${filteredBets.length} paris affichés sur ${bets.length} au total`
+    : `${filteredBets.length} bets displayed out of ${bets.length} total`;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          📋 Historique des Paris
+          📋 {t('betsHistory')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -105,7 +110,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Rechercher un match..."
+              placeholder={t('searchBets')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
@@ -114,10 +119,10 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
 
           <Select value={filterSport} onValueChange={setFilterSport}>
             <SelectTrigger className="w-full md:w-40">
-              <SelectValue placeholder="Sport" />
+              <SelectValue placeholder={t('sport')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous sports</SelectItem>
+              <SelectItem value="all">{t('allSports')}</SelectItem>
               {SPORTS.map(sport => (
                 <SelectItem key={sport.value} value={sport.value}>
                   {sport.label}
@@ -128,14 +133,14 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
 
           <Select value={filterResult} onValueChange={setFilterResult}>
             <SelectTrigger className="w-full md:w-40">
-              <SelectValue placeholder="Résultat" />
+              <SelectValue placeholder={t('result')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous</SelectItem>
-              <SelectItem value="WIN">✅ Gagnés</SelectItem>
-              <SelectItem value="LOSS">❌ Perdus</SelectItem>
-              <SelectItem value="PUSH">➖ Push</SelectItem>
-              <SelectItem value="PENDING">⏳ En attente</SelectItem>
+              <SelectItem value="all">{t('allResults')}</SelectItem>
+              <SelectItem value="WIN">✅ {t('wins')}</SelectItem>
+              <SelectItem value="LOSS">❌ {t('losses')}</SelectItem>
+              <SelectItem value="PUSH">➖ {t('pushes')}</SelectItem>
+              <SelectItem value="PENDING">⏳ {t('pending')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -146,24 +151,24 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead className="w-12">Sport</TableHead>
+                  <TableHead className="w-12">{t('sport')}</TableHead>
                   <TableHead 
                     className="cursor-pointer hover:text-primary"
                     onClick={() => handleSort('bet_date')}
                   >
                     <div className="flex items-center gap-1">
-                      Date
+                      {t('date')}
                       <ArrowUpDown className="w-3 h-3" />
                     </div>
                   </TableHead>
-                  <TableHead>Match</TableHead>
-                  <TableHead>Sélection</TableHead>
+                  <TableHead>{t('match')}</TableHead>
+                  <TableHead>{t('selection')}</TableHead>
                   <TableHead 
                     className="cursor-pointer hover:text-primary text-right"
                     onClick={() => handleSort('odds_taken')}
                   >
                     <div className="flex items-center justify-end gap-1">
-                      Cote
+                      {t('odds')}
                       <ArrowUpDown className="w-3 h-3" />
                     </div>
                   </TableHead>
@@ -172,17 +177,17 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                     onClick={() => handleSort('units')}
                   >
                     <div className="flex items-center justify-end gap-1">
-                      Unités
+                      {t('units')}
                       <ArrowUpDown className="w-3 h-3" />
                     </div>
                   </TableHead>
-                  <TableHead>Résultat</TableHead>
+                  <TableHead>{t('result')}</TableHead>
                   <TableHead 
                     className="cursor-pointer hover:text-primary text-right"
                     onClick={() => handleSort('profit')}
                   >
                     <div className="flex items-center justify-end gap-1">
-                      Profit
+                      {t('profit')}
                       <ArrowUpDown className="w-3 h-3" />
                     </div>
                   </TableHead>
@@ -193,7 +198,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                 {filteredBets.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                      Aucun pari trouvé
+                      {t('noBetsFound')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -201,7 +206,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                     <TableRow key={bet.id} className="hover:bg-muted/30">
                       <TableCell className="text-xl">{getSportIcon(bet.sport)}</TableCell>
                       <TableCell className="text-sm">
-                        {new Date(bet.bet_date).toLocaleDateString('fr-FR')}
+                        {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
                       </TableCell>
                       <TableCell className="font-medium max-w-[200px] truncate">
                         {bet.match_name}
@@ -262,18 +267,18 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Supprimer ce pari ?</AlertDialogTitle>
+                              <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                Cette action est irréversible. Le pari sera définitivement supprimé.
+                                {t('deleteWarning')}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => onDeleteBet(bet.id)}
                                 className="bg-destructive text-destructive-foreground"
                               >
-                                Supprimer
+                                {t('delete')}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -288,7 +293,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
         </div>
 
         <p className="text-sm text-muted-foreground text-center">
-          {filteredBets.length} paris affichés sur {bets.length} au total
+          {displayedText}
         </p>
       </CardContent>
     </Card>

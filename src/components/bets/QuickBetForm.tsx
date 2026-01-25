@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult } from '@/types/bet';
 import { usToEu } from '@/lib/odds';
+import { useLanguage } from '@/hooks/useLanguage';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -36,6 +37,7 @@ interface QuickBetFormProps {
 }
 
 export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
+  const { t, language } = useLanguage();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [useUsOdds, setUseUsOdds] = useState(false);
   const [selectedSport, setSelectedSport] = useState('');
@@ -78,7 +80,8 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       selection: '',
       odds_taken: undefined,
     });
-    toast.success('Pari ajouté avec succès !');
+    const successMsg = language === 'fr' ? 'Pari ajouté avec succès !' : 'Bet added successfully!';
+    toast.success(successMsg);
   };
 
   const leagues = selectedSport ? LEAGUES[selectedSport as keyof typeof LEAGUES] || [] : [];
@@ -88,7 +91,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       <CardHeader className="pb-4">
         <CardTitle className="text-lg flex items-center gap-2">
           <Plus className="w-5 h-5 text-primary" />
-          Nouveau Pari Rapide
+          {t('addNewBet')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -96,7 +99,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
           {/* Row 1: Date, Match, Sport */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="bet_date">Date</Label>
+              <Label htmlFor="bet_date">{t('matchDate')}</Label>
               <Input
                 id="bet_date"
                 type="date"
@@ -106,17 +109,17 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="match_name">Match / Événement</Label>
+              <Label htmlFor="match_name">{t('matchTeams')}</Label>
               <Input
                 id="match_name"
-                placeholder="Ex: Lakers vs Warriors"
+                placeholder={t('matchPlaceholder')}
                 {...register('match_name')}
                 className={errors.match_name ? 'border-destructive' : ''}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Sport</Label>
+              <Label>{t('sport')}</Label>
               <Select 
                 onValueChange={(value) => {
                   setValue('sport', value);
@@ -125,7 +128,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                 }}
               >
                 <SelectTrigger className={errors.sport ? 'border-destructive' : ''}>
-                  <SelectValue placeholder="Choisir..." />
+                  <SelectValue placeholder={t('selectSport')} />
                 </SelectTrigger>
                 <SelectContent>
                   {SPORTS.map(sport => (
@@ -141,10 +144,10 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
           {/* Row 2: League, Type, Selection */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>Ligue</Label>
+              <Label>{t('league')}</Label>
               <Select onValueChange={(value) => setValue('league', value)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choisir..." />
+                  <SelectValue placeholder={t('selectLeague')} />
                 </SelectTrigger>
                 <SelectContent>
                   {leagues.map(league => (
@@ -157,10 +160,10 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Type de pari</Label>
+              <Label>{t('betType')}</Label>
               <Select onValueChange={(value) => setValue('bet_type', value)}>
                 <SelectTrigger className={errors.bet_type ? 'border-destructive' : ''}>
-                  <SelectValue placeholder="Choisir..." />
+                  <SelectValue placeholder={t('selectBetType')} />
                 </SelectTrigger>
                 <SelectContent>
                   {BET_TYPES.map(type => (
@@ -173,10 +176,10 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="selection">Sélection</Label>
+              <Label htmlFor="selection">{t('selection')}</Label>
               <Input
                 id="selection"
-                placeholder="Ex: Lakers ML"
+                placeholder={t('selectionPlaceholder')}
                 {...register('selection')}
                 className={errors.selection ? 'border-destructive' : ''}
               />
@@ -187,7 +190,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Cote</Label>
+                <Label>{t('oddsTaken')}</Label>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">US</span>
                   <Switch
@@ -199,14 +202,14 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               <Input
                 type="number"
                 step="0.01"
-                placeholder={useUsOdds ? "-110 ou +150" : "1.90"}
+                placeholder={useUsOdds ? "-110 or +150" : "1.90"}
                 onChange={(e) => handleOddsChange(e.target.value, 'odds_taken')}
                 className={errors.odds_taken ? 'border-destructive' : ''}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="units">Unités</Label>
+              <Label htmlFor="units">{t('unitsBet')}</Label>
               <Input
                 id="units"
                 type="number"
@@ -217,7 +220,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Résultat</Label>
+              <Label>{t('result')}</Label>
               <Select 
                 defaultValue="PENDING"
                 onValueChange={(value) => setValue('result', value as BetResult)}
@@ -226,10 +229,10 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PENDING">⏳ En attente</SelectItem>
-                  <SelectItem value="WIN">✅ Gagné</SelectItem>
-                  <SelectItem value="LOSS">❌ Perdu</SelectItem>
-                  <SelectItem value="PUSH">➖ Push/Remb.</SelectItem>
+                  <SelectItem value="PENDING">⏳ {t('pending')}</SelectItem>
+                  <SelectItem value="WIN">✅ {t('won')}</SelectItem>
+                  <SelectItem value="LOSS">❌ {t('lost')}</SelectItem>
+                  <SelectItem value="PUSH">➖ {t('push')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -240,7 +243,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                 className="w-full gradient-primary text-white"
                 disabled={isLoading}
               >
-                {isLoading ? 'Ajout...' : 'Ajouter'}
+                {isLoading ? t('adding') : t('addBet')}
               </Button>
             </div>
           </div>
@@ -255,14 +258,14 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               className="text-muted-foreground"
             >
               {showAdvanced ? <ChevronUp className="w-4 h-4 mr-1" /> : <ChevronDown className="w-4 h-4 mr-1" />}
-              Options avancées (CLV)
+              {t('advancedClvOptions')}
             </Button>
 
             {showAdvanced && (
               <div className="mt-4 p-4 bg-muted/50 rounded-lg space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Cote d'ouverture</Label>
+                    <Label>{t('openingOdds')}</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -271,7 +274,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Cote clôture (book)</Label>
+                    <Label>{t('closingOddsBook')}</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -280,7 +283,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Cote clôture (fair)</Label>
+                    <Label>{t('closingOddsFair')}</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -291,10 +294,10 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="notes">Notes</Label>
+                  <Label htmlFor="notes">{t('notes')}</Label>
                   <Textarea
                     id="notes"
-                    placeholder="Notes sur ce pari..."
+                    placeholder={t('notesPlaceholder')}
                     {...register('notes')}
                     className="h-20"
                   />

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useProfile } from '@/hooks/useProfile';
+import { useTheme } from 'next-themes';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings, DollarSign, Globe, Calculator, Save, Loader2 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Settings, DollarSign, Globe, Calculator, Save, Loader2, Moon } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CURRENCIES = [
@@ -14,6 +16,8 @@ const CURRENCIES = [
   { value: 'GBP', label: '£ Livre Sterling (GBP)', symbol: '£' },
   { value: 'CAD', label: '$ Dollar Canadien (CAD)', symbol: 'C$' },
   { value: 'CHF', label: 'CHF Franc Suisse (CHF)', symbol: 'CHF' },
+  { value: 'XAF', label: 'FCFA Franc CFA CEMAC (XAF)', symbol: 'FCFA' },
+  { value: 'XOF', label: 'FCFA Franc CFA UEMOA (XOF)', symbol: 'CFA' },
 ];
 
 const LANGUAGES = [
@@ -28,6 +32,7 @@ const ODDS_FORMATS = [
 
 export function SettingsPage() {
   const { profile, updateProfile, isUpdating } = useProfile();
+  const { theme, setTheme } = useTheme();
   
   const [initialBankroll, setInitialBankroll] = useState<string>('');
   const [currency, setCurrency] = useState<string>('EUR');
@@ -180,6 +185,23 @@ export function SettingsPage() {
             </p>
           </div>
 
+          {/* Mode Sombre */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="dark-mode" className="flex items-center gap-2 text-sm font-medium">
+                <Moon className="w-4 h-4 text-primary" />
+                Mode Sombre
+              </Label>
+              <Switch
+                id="dark-mode"
+                checked={theme === 'dark'}
+                onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Activer le thème sombre pour réduire la fatigue oculaire
+            </p>
+          </div>
           {/* Bouton Sauvegarder */}
           <div className="pt-4 border-t border-border/50">
             <Button 

@@ -85,6 +85,10 @@ export const translations = {
     confirmDelete: 'Confirmer la suppression',
     deleteWarning: 'Êtes-vous sûr de vouloir supprimer ce pari ? Cette action est irréversible.',
     cancel: 'Annuler',
+    exportEmail: 'Exporter par email',
+    exporting: 'Envoi en cours...',
+    exportSuccess: 'Historique envoyé avec succès !',
+    exportError: 'Erreur lors de l\'envoi',
     delete: 'Supprimer',
     
     // Settings
@@ -219,6 +223,10 @@ export const translations = {
     confirmDelete: 'Confirm Deletion',
     deleteWarning: 'Are you sure you want to delete this bet? This action cannot be undone.',
     cancel: 'Cancel',
+    exportEmail: 'Export by email',
+    exporting: 'Sending...',
+    exportSuccess: 'History sent successfully!',
+    exportError: 'Error sending email',
     delete: 'Delete',
     
     // Settings

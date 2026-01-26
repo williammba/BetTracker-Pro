@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult } from '@/types/bet';
 import { usToEu } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useProfile } from '@/hooks/useProfile';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -38,6 +39,7 @@ interface QuickBetFormProps {
 
 export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
   const { t, language } = useLanguage();
+  const { profile } = useProfile();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [useUsOdds, setUseUsOdds] = useState(false);
   const [selectedSport, setSelectedSport] = useState('');
@@ -209,7 +211,9 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="units">{t('unitsBet')}</Label>
+              <Label htmlFor="units">
+                {t('unitsBet')} ({profile?.currency === 'XAF' || profile?.currency === 'XOF' ? 'FCFA' : profile?.currency || 'EUR'})
+              </Label>
               <Input
                 id="units"
                 type="number"

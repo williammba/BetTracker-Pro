@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bet, SPORTS, BetResult } from '@/types/bet';
 import { formatOdds, formatCurrency, formatUnits } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,9 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Search, Trash2, ArrowUpDown, Edit2 } from 'lucide-react';
+import { Search, Trash2, ArrowUpDown, Edit2, Mail, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface BetsHistoryProps {
   bets: Bet[];
@@ -25,11 +28,13 @@ type SortOrder = 'asc' | 'desc';
 
 export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHistoryProps) {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSport, setFilterSport] = useState<string>('all');
   const [filterResult, setFilterResult] = useState<string>('all');
   const [sortField, setSortField] = useState<SortField>('bet_date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [isExporting, setIsExporting] = useState(false);
 
   const getSportIcon = (sport: string) => {
     return SPORTS.find(s => s.value === sport)?.icon || '🏅';
@@ -94,16 +99,77 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
     onUpdateBet({ id: bet.id, data: { result, profit } });
   };
 
+  const handleExportEmail = async () => {
+    if (!user?.email) {
+      toast.error(language === 'fr' ? 'Email utilisateur non trouvé' : 'User email not found');
+      return;
+    }
+
+    if (bets.length === 0) {
+      toast.error(language === 'fr' ? 'Aucun pari à exporter' : 'No bets to export');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-history-email', {
+        body: {
+          email: user.email,
+          bets: bets.map(bet => ({
+            id: bet.id,
+            bet_date: bet.bet_date,
+            match_name: bet.match_name,
+            sport: bet.sport,
+            selection: bet.selection,
+            odds_taken: bet.odds_taken,
+            units: bet.units,
+            result: bet.result,
+            profit: bet.profit,
+          })),
+          currency,
+          language,
+        },
+      });
+
+      if (error) throw error;
+      toast.success(t('exportSuccess'));
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error(t('exportError'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const displayedText = language === 'fr' 
     ? `${filteredBets.length} paris affichés sur ${bets.length} au total`
     : `${filteredBets.length} bets displayed out of ${bets.length} total`;
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-lg flex items-center gap-2">
           📋 {t('betsHistory')}
         </CardTitle>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExportEmail}
+          disabled={isExporting || bets.length === 0}
+          className="gap-2"
+        >
+          {isExporting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {t('exporting')}
+            </>
+          ) : (
+            <>
+              <Mail className="w-4 h-4" />
+              {t('exportEmail')}
+            </>
+          )}
+        </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Filters */}

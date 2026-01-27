@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,12 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult } from '@/types/bet';
+import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult, ParlayLegData } from '@/types/bet';
 import { usToEu } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useProfile } from '@/hooks/useProfile';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { ParlayLegsForm, ParlayLeg } from './ParlayLegsForm';
 
 const SPORT_EXAMPLES: Record<string, { match: string; selection: string }> = {
   baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML' },
@@ -31,12 +32,12 @@ const SPORT_EXAMPLES: Record<string, { match: string; selection: string }> = {
 
 const betSchema = z.object({
   bet_date: z.string().min(1, 'Date requise'),
-  match_name: z.string().min(1, 'Match requis').max(200),
-  sport: z.string().min(1, 'Sport requis'),
+  match_name: z.string().max(200).optional().or(z.literal('')),
+  sport: z.string().optional().or(z.literal('')),
   league: z.string(),
   bet_type: z.string().min(1, 'Type requis'),
-  selection: z.string().min(1, 'Sélection requise').max(200),
-  odds_taken: z.number().min(1.01, 'Cote minimum 1.01'),
+  selection: z.string().max(200).optional().or(z.literal('')),
+  odds_taken: z.number().min(1.01, 'Cote minimum 1.01').optional(),
   units: z.number().min(0.01, 'Mise minimum 0.01'),
   odds_open: z.number().optional(),
   odds_close_book: z.number().optional(),
@@ -56,6 +57,16 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [useUsOdds, setUseUsOdds] = useState(false);
   const [selectedSport, setSelectedSport] = useState('');
+  const [isParlay, setIsParlay] = useState(false);
+  const [parlayLegs, setParlayLegs] = useState<ParlayLeg[]>([{
+    id: crypto.randomUUID(),
+    match_name: '',
+    sport: '',
+    league: '',
+    bet_type: '',
+    selection: '',
+    odds: 0,
+  }]);
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<BetFormData>({
     resolver: zodResolver(betSchema),
@@ -67,6 +78,38 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       notes: '',
     },
   });
+
+  const watchedBetType = watch('bet_type');
+
+  // Detect if parlay is selected
+  useEffect(() => {
+    const isParlayType = watchedBetType === 'PARLAY';
+    setIsParlay(isParlayType);
+    
+    if (isParlayType && parlayLegs.length === 0) {
+      setParlayLegs([{
+        id: crypto.randomUUID(),
+        match_name: '',
+        sport: '',
+        league: '',
+        bet_type: '',
+        selection: '',
+        odds: 0,
+      }]);
+    }
+  }, [watchedBetType]);
+
+  // Calculate combined odds from parlay legs
+  const combinedOdds = parlayLegs.reduce((acc, leg) => {
+    return leg.odds > 0 ? acc * leg.odds : acc;
+  }, 1);
+
+  // Update odds_taken when parlay legs change
+  useEffect(() => {
+    if (isParlay && combinedOdds > 1) {
+      setValue('odds_taken', parseFloat(combinedOdds.toFixed(2)));
+    }
+  }, [combinedOdds, isParlay, setValue]);
 
   const watchedSport = watch('sport');
 
@@ -82,6 +125,33 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
   };
 
   const onFormSubmit = (data: BetFormData) => {
+    // For parlay bets, add the legs and create summary for main fields
+    if (isParlay && parlayLegs.length > 0) {
+      const validLegs = parlayLegs.filter(leg => leg.match_name && leg.selection && leg.odds > 0);
+      if (validLegs.length === 0) {
+        toast.error(language === 'fr' ? 'Ajoutez au moins un événement valide' : 'Add at least one valid leg');
+        return;
+      }
+      
+      // Create summary for main fields from first leg or combined info
+      const sports = [...new Set(validLegs.map(l => l.sport))];
+      const leagues = [...new Set(validLegs.map(l => l.league).filter(Boolean))];
+      
+      data.match_name = validLegs.map(l => l.match_name).join(' + ');
+      data.sport = sports.length === 1 ? sports[0] : 'other';
+      data.league = leagues.length === 1 ? leagues[0] : '';
+      data.selection = validLegs.map(l => l.selection).join(' + ');
+      data.legs = validLegs.map(leg => ({
+        id: leg.id,
+        match_name: leg.match_name,
+        sport: leg.sport,
+        league: leg.league,
+        bet_type: leg.bet_type,
+        selection: leg.selection,
+        odds: leg.odds,
+      }));
+    }
+    
     onSubmit(data);
     reset({
       bet_date: new Date().toISOString().split('T')[0],
@@ -95,6 +165,19 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       selection: '',
       odds_taken: undefined,
     });
+    
+    // Reset parlay legs
+    setParlayLegs([{
+      id: crypto.randomUUID(),
+      match_name: '',
+      sport: '',
+      league: '',
+      bet_type: '',
+      selection: '',
+      odds: 0,
+    }]);
+    setIsParlay(false);
+    
     const successMsg = language === 'fr' ? 'Pari ajouté avec succès !' : 'Bet added successfully!';
     toast.success(successMsg);
   };
@@ -112,7 +195,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
-          {/* Row 1: Date, Match, Sport */}
+          {/* Row 1: Date and Bet Type (always visible) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="bet_date">{t('matchDate')}</Label>
@@ -122,57 +205,6 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                 {...register('bet_date')}
                 className={errors.bet_date ? 'border-destructive' : ''}
               />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="match_name">{t('matchTeams')}</Label>
-              <Input
-                id="match_name"
-                placeholder={sportExamples.match || t('matchPlaceholder')}
-                {...register('match_name')}
-                className={errors.match_name ? 'border-destructive' : ''}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>{t('sport')}</Label>
-              <Select 
-                onValueChange={(value) => {
-                  setValue('sport', value);
-                  setSelectedSport(value);
-                  setValue('league', '');
-                }}
-              >
-                <SelectTrigger className={errors.sport ? 'border-destructive' : ''}>
-                  <SelectValue placeholder={t('selectSport')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {SPORTS.map(sport => (
-                    <SelectItem key={sport.value} value={sport.value}>
-                      {sport.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Row 2: League, Type, Selection */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>{t('league')}</Label>
-              <Select onValueChange={(value) => setValue('league', value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('selectLeague')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {leagues.map(league => (
-                    <SelectItem key={league} value={league}>
-                      {league}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             <div className="space-y-2">
@@ -191,37 +223,114 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="selection">{t('selection')}</Label>
-              <Input
-                id="selection"
-                placeholder={sportExamples.selection || t('selectionPlaceholder')}
-                {...register('selection')}
-                className={errors.selection ? 'border-destructive' : ''}
+            {!isParlay && (
+              <div className="space-y-2">
+                <Label>{t('sport')}</Label>
+                <Select 
+                  onValueChange={(value) => {
+                    setValue('sport', value);
+                    setSelectedSport(value);
+                    setValue('league', '');
+                  }}
+                >
+                  <SelectTrigger className={errors.sport ? 'border-destructive' : ''}>
+                    <SelectValue placeholder={t('selectSport')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SPORTS.map(sport => (
+                      <SelectItem key={sport.value} value={sport.value}>
+                        {sport.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          {/* Parlay Legs Form - shown when PARLAY is selected */}
+          {isParlay && (
+            <div className="border border-primary/30 rounded-lg p-4 bg-primary/5">
+              <ParlayLegsForm
+                legs={parlayLegs}
+                onLegsChange={setParlayLegs}
+                maxLegs={5}
               />
             </div>
-          </div>
+          )}
+
+          {/* Row 2: Match details - only shown for non-parlay bets */}
+          {!isParlay && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="match_name">{t('matchTeams')}</Label>
+                <Input
+                  id="match_name"
+                  placeholder={sportExamples.match || t('matchPlaceholder')}
+                  {...register('match_name')}
+                  className={errors.match_name ? 'border-destructive' : ''}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t('league')}</Label>
+                <Select onValueChange={(value) => setValue('league', value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('selectLeague')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leagues.map(league => (
+                      <SelectItem key={league} value={league}>
+                        {league}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="selection">{t('selection')}</Label>
+                <Input
+                  id="selection"
+                  placeholder={sportExamples.selection || t('selectionPlaceholder')}
+                  {...register('selection')}
+                  className={errors.selection ? 'border-destructive' : ''}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Row 3: Odds, Units, Result */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>{t('oddsTaken')}</Label>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">US</span>
-                  <Switch
-                    checked={useUsOdds}
-                    onCheckedChange={setUseUsOdds}
-                  />
-                </div>
+                {!isParlay && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">US</span>
+                    <Switch
+                      checked={useUsOdds}
+                      onCheckedChange={setUseUsOdds}
+                    />
+                  </div>
+                )}
               </div>
-              <Input
-                type="number"
-                step="0.01"
-                placeholder={useUsOdds ? "-110 or +150" : "1.90"}
-                onChange={(e) => handleOddsChange(e.target.value, 'odds_taken')}
-                className={errors.odds_taken ? 'border-destructive' : ''}
-              />
+              {isParlay ? (
+                <div className="flex h-10 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm font-medium">
+                  {combinedOdds > 1 ? combinedOdds.toFixed(2) : '-'}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {language === 'fr' ? '(calculée)' : '(calculated)'}
+                  </span>
+                </div>
+              ) : (
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder={useUsOdds ? "-110 or +150" : "1.90"}
+                  onChange={(e) => handleOddsChange(e.target.value, 'odds_taken')}
+                  className={errors.odds_taken ? 'border-destructive' : ''}
+                />
+              )}
             </div>
 
             <div className="space-y-2">

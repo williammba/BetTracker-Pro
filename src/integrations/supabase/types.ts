@@ -21,6 +21,7 @@ export type Database = {
           created_at: string | null
           id: string
           league: string | null
+          legs: Json | null
           match_name: string
           notes: string | null
           odds_close_book: number | null
@@ -41,6 +42,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           league?: string | null
+          legs?: Json | null
           match_name: string
           notes?: string | null
           odds_close_book?: number | null
@@ -61,6 +63,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           league?: string | null
+          legs?: Json | null
           match_name?: string
           notes?: string | null
           odds_close_book?: number | null

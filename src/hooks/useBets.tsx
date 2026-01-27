@@ -39,13 +39,28 @@ export function useBets() {
         profit = -betData.units;
       }
 
+      // Prepare data for insert, handling legs for parlay bets
+      const insertData: Record<string, unknown> = {
+        ...betData,
+        user_id: user.id,
+        profit,
+      };
+
+      // Convert legs to JSON format for storage
+      if (betData.legs && betData.legs.length > 0) {
+        insertData.legs = betData.legs.map(leg => ({
+          match_name: leg.match_name,
+          sport: leg.sport,
+          league: leg.league,
+          bet_type: leg.bet_type,
+          selection: leg.selection,
+          odds: leg.odds,
+        }));
+      }
+
       const { error } = await supabase
         .from('bets')
-        .insert({
-          ...betData,
-          user_id: user.id,
-          profit,
-        });
+        .insert(insertData as never);
 
       if (error) throw error;
     },
@@ -70,11 +85,24 @@ export function useBets() {
         }
       }
 
-      const updateData = profit !== undefined ? { ...data, profit } : data;
+      // Prepare update data, handling legs conversion
+      const updateData: Record<string, unknown> = profit !== undefined ? { ...data, profit } : { ...data };
+      
+      // Convert legs to JSON-compatible format
+      if (updateData.legs && Array.isArray(updateData.legs)) {
+        updateData.legs = (updateData.legs as Array<{match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number}>).map(leg => ({
+          match_name: leg.match_name,
+          sport: leg.sport,
+          league: leg.league,
+          bet_type: leg.bet_type,
+          selection: leg.selection,
+          odds: leg.odds,
+        }));
+      }
 
       const { error } = await supabase
         .from('bets')
-        .update(updateData)
+        .update(updateData as never)
         .eq('id', id)
         .eq('user_id', user.id);
 

@@ -21,6 +21,16 @@ export interface Bet {
   updated_at: string;
 }
 
+export interface ParlayLegData {
+  id: string;
+  match_name: string;
+  sport: string;
+  league: string;
+  bet_type: string;
+  selection: string;
+  odds: number;
+}
+
 export interface BetFormData {
   bet_date: string;
   match_name: string;
@@ -35,6 +45,7 @@ export interface BetFormData {
   odds_close_fair?: number;
   result: BetResult;
   notes?: string;
+  legs?: ParlayLegData[];
 }
 
 export interface Profile {

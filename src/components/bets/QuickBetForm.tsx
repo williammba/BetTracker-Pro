@@ -16,6 +16,19 @@ import { useProfile } from '@/hooks/useProfile';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 
+const SPORT_EXAMPLES: Record<string, { match: string; selection: string }> = {
+  baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML' },
+  basketball: { match: 'Lakers vs Celtics', selection: 'Lakers -5.5' },
+  football: { match: 'Chiefs vs 49ers', selection: 'Over 45.5' },
+  hockey: { match: 'Canadiens vs Bruins', selection: 'Bruins ML' },
+  soccer: { match: 'PSG vs OM', selection: 'PSG Win' },
+  tennis: { match: 'Nadal vs Djokovic', selection: 'Nadal +1.5 sets' },
+  mma: { match: 'Jones vs Miocic', selection: 'Jones by KO' },
+  golf: { match: 'PGA Championship', selection: 'Scheffler Top 5' },
+  esports: { match: 'T1 vs Gen.G', selection: 'T1 ML' },
+  other: { match: 'Event name', selection: 'Your pick' },
+};
+
 const betSchema = z.object({
   bet_date: z.string().min(1, 'Date requise'),
   match_name: z.string().min(1, 'Match requis').max(200),
@@ -87,6 +100,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
   };
 
   const leagues = selectedSport ? LEAGUES[selectedSport as keyof typeof LEAGUES] || [] : [];
+  const sportExamples = SPORT_EXAMPLES[selectedSport] || { match: '', selection: '' };
 
   return (
     <Card className="border-2 border-primary/20">
@@ -114,7 +128,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               <Label htmlFor="match_name">{t('matchTeams')}</Label>
               <Input
                 id="match_name"
-                placeholder={t('matchPlaceholder')}
+                placeholder={sportExamples.match || t('matchPlaceholder')}
                 {...register('match_name')}
                 className={errors.match_name ? 'border-destructive' : ''}
               />
@@ -181,7 +195,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               <Label htmlFor="selection">{t('selection')}</Label>
               <Input
                 id="selection"
-                placeholder={t('selectionPlaceholder')}
+                placeholder={sportExamples.selection || t('selectionPlaceholder')}
                 {...register('selection')}
                 className={errors.selection ? 'border-destructive' : ''}
               />

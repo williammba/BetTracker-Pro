@@ -152,21 +152,12 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                   {/* League */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('league')}</Label>
-                    <Select
+                    <Input
                       value={leg.league}
-                      onValueChange={(value) => updateLeg(leg.id, 'league', value)}
-                    >
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder={t('selectLeague')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {leagues.map(league => (
-                          <SelectItem key={league} value={league}>
-                            {league}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onChange={(e) => updateLeg(leg.id, 'league', e.target.value)}
+                      placeholder={language === 'fr' ? 'Ex: Ligue 1...' : 'Ex: NBA...'}
+                      className="h-9"
+                    />
                   </div>
 
                   {/* Bet Type */}

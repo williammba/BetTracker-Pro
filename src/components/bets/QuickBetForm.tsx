@@ -273,19 +273,12 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               </div>
 
               <div className="space-y-2">
-                <Label>{t('league')}</Label>
-                <Select onValueChange={(value) => setValue('league', value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t('selectLeague')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {leagues.map(league => (
-                      <SelectItem key={league} value={league}>
-                        {league}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="league">{t('league')}</Label>
+                <Input
+                  id="league"
+                  placeholder={language === 'fr' ? 'Ex: Ligue 1, NBA...' : 'Ex: Premier League, NBA...'}
+                  {...register('league')}
+                />
               </div>
 
               <div className="space-y-2">

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,23 +8,26 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-interface Bet {
-  id: string;
-  bet_date: string;
-  match_name: string;
-  sport: string;
-  selection: string;
-  odds_taken: number;
-  units: number;
-  result: string;
-  profit: number;
-}
+// Validation schemas
+const BetSchema = z.object({
+  id: z.string().uuid(),
+  bet_date: z.string().min(1).max(20),
+  match_name: z.string().min(1).max(500),
+  sport: z.string().min(1).max(100),
+  selection: z.string().min(1).max(500),
+  odds_taken: z.number().min(1),
+  units: z.number().min(0),
+  result: z.enum(["WIN", "LOSS", "PUSH", "PENDING"]),
+  profit: z.number(),
+});
 
-interface ExportRequest {
-  bets: Bet[];
-  currency: string;
-  language: string;
-}
+const ExportRequestSchema = z.object({
+  bets: z.array(BetSchema).max(10000),
+  currency: z.string().max(10),
+  language: z.enum(["en", "fr"]),
+});
+
+type Bet = z.infer<typeof BetSchema>;
 
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -49,12 +53,20 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Unauthorized");
     }
 
-    const { bets, currency, language }: ExportRequest = await req.json();
+    // Parse and validate request data
+    const requestData = await req.json();
+    const parseResult = ExportRequestSchema.safeParse(requestData);
+    
+    if (!parseResult.success) {
+      throw new Error("Invalid request data: " + parseResult.error.issues.map(i => i.message).join(", "));
+    }
+    
+    const { bets, currency, language } = parseResult.data;
 
     // Use authenticated user's email - never accept user-supplied email
     const email = user.email;
-    if (!email || !bets) {
-      throw new Error("Missing required fields");
+    if (!email) {
+      throw new Error("User email not available");
     }
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");

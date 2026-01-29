@@ -20,7 +20,6 @@ interface Bet {
 }
 
 interface ExportRequest {
-  email: string;
   bets: Bet[];
   currency: string;
   language: string;
@@ -50,8 +49,10 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Unauthorized");
     }
 
-    const { email, bets, currency, language }: ExportRequest = await req.json();
+    const { bets, currency, language }: ExportRequest = await req.json();
 
+    // Use authenticated user's email - never accept user-supplied email
+    const email = user.email;
     if (!email || !bets) {
       throw new Error("Missing required fields");
     }

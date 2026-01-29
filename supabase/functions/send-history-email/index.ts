@@ -2,10 +2,39 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+// Allowed origins for CORS
+const ALLOWED_ORIGINS = [
+  "https://betrackerpro.lovable.app",
+  "https://id-preview--4f9002ca-4f68-4415-bfce-cf5369933832.lovable.app",
+  "http://localhost:5173",
+  "http://localhost:8080",
+];
+
+// Helper to get CORS headers with origin validation
+const getCorsHeaders = (origin: string | null) => {
+  const allowedOrigin = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  };
+};
+
+// Map internal errors to safe user-facing messages
+const getSafeErrorMessage = (error: Error): string => {
+  const message = error.message.toLowerCase();
+  if (message.includes("authorization") || message.includes("unauthorized")) {
+    return "Authentication required";
+  }
+  if (message.includes("api_key") || message.includes("configured")) {
+    return "Service temporarily unavailable";
+  }
+  if (message.includes("invalid request data")) {
+    return "Invalid request format";
+  }
+  if (message.includes("email")) {
+    return "Unable to send email";
+  }
+  return "Unable to process request";
 };
 
 // Validation schemas
@@ -30,6 +59,9 @@ const ExportRequestSchema = z.object({
 type Bet = z.infer<typeof BetSchema>;
 
 const handler = async (req: Request): Promise<Response> => {
+  const origin = req.headers.get("origin");
+  const corsHeaders = getCorsHeaders(origin);
+
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -209,10 +241,13 @@ const handler = async (req: Request): Promise<Response> => {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error in send-history-email function:", errorMessage);
+    // Log full error details server-side for debugging
+    console.error("Error in send-history-email function:", error);
+    
+    // Return safe, sanitized error message to client
+    const safeMessage = error instanceof Error ? getSafeErrorMessage(error) : "Unable to process request";
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: safeMessage }),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },

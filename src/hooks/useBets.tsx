@@ -1,9 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { Bet, BetFormData, BetStats, BetResult } from '@/types/bet';
+import { Bet, BetFormData, BetStats, BetResult, ParlayLegData } from '@/types/bet';
 import { calculateProfit, calculateCLV } from '@/lib/odds';
 import { useProfile } from './useProfile';
+import type { Json } from '@/integrations/supabase/types';
 
 export function useBets() {
   const { user } = useAuth();
@@ -22,7 +23,14 @@ export function useBets() {
         .order('bet_date', { ascending: false });
 
       if (error) throw error;
-      return data as Bet[];
+      
+      // Transform the data to match our Bet type, parsing legs from JSON
+      return (data || []).map(row => ({
+        ...row,
+        result: row.result as BetResult,
+        profit: row.profit ?? 0,
+        legs: row.legs ? (row.legs as unknown as ParlayLegData[]) : null,
+      })) as Bet[];
     },
     enabled: !!user,
   });

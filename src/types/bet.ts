@@ -17,6 +17,7 @@ export interface Bet {
   result: BetResult;
   profit: number;
   notes: string | null;
+  legs: ParlayLegData[] | null;
   created_at: string;
   updated_at: string;
 }

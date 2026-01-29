@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Search, Trash2, ArrowUpDown, Edit2, Mail, Loader2 } from 'lucide-react';
+import { Search, Trash2, ArrowUpDown, Edit2, Mail, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,6 +36,23 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
   const [sortField, setSortField] = useState<SortField>('bet_date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [isExporting, setIsExporting] = useState(false);
+  const [expandedBets, setExpandedBets] = useState<Set<string>>(new Set());
+
+  const toggleBetExpansion = (betId: string) => {
+    setExpandedBets(prev => {
+      const next = new Set(prev);
+      if (next.has(betId)) {
+        next.delete(betId);
+      } else {
+        next.add(betId);
+      }
+      return next;
+    });
+  };
+
+  const hasLegs = (bet: Bet) => {
+    return bet.bet_type === 'PARLAY' && bet.legs && Array.isArray(bet.legs) && bet.legs.length > 0;
+  };
 
   const getSportIcon = (sport: string) => {
     return SPORTS.find(s => s.value === sport)?.icon || '🏅';
@@ -269,93 +287,163 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredBets.map(bet => (
-                    <TableRow key={bet.id} className="hover:bg-muted/30">
-                      <TableCell className="text-xl">{getSportIcon(bet.sport)}</TableCell>
-                      <TableCell className="text-sm">
-                        {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
-                      </TableCell>
-                      <TableCell className="font-medium max-w-[200px] truncate">
-                        {bet.match_name}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {bet.selection}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {formatOdds(bet.odds_taken)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {bet.units.toFixed(2)} {currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 px-2 flex items-center gap-1 hover:bg-muted">
-                              {getResultBadge(bet.result)}
-                              <Edit2 className="w-3 h-3 ml-1 text-muted-foreground" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start">
-                            <DropdownMenuItem 
-                              onClick={() => handleQuickResult(bet, 'WIN')}
-                              className="text-success"
-                            >
-                              ✅ {t('won')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleQuickResult(bet, 'LOSS')}
-                              className="text-destructive"
-                            >
-                              ❌ {t('lost')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleQuickResult(bet, 'PUSH')}
-                            >
-                              ➖ {t('push')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleQuickResult(bet, 'PENDING')}
-                              className="text-warning"
-                            >
-                              ⏳ {t('pending')}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                      <TableCell className={cn(
-                        "text-right font-mono font-medium",
-                        bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : ''
-                      )}>
-                        {formatUnits(bet.profit, currency)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive">
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                {t('deleteWarning')}
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => onDeleteBet(bet.id)}
-                                className="bg-destructive text-destructive-foreground"
-                              >
-                                {t('delete')}
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  filteredBets.map(bet => {
+                    const betHasLegs = hasLegs(bet);
+                    const isExpanded = expandedBets.has(bet.id);
+                    const legs = betHasLegs ? (bet.legs as Array<{ match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number }>) : [];
+
+                    return (
+                      <Collapsible key={bet.id} open={isExpanded} onOpenChange={() => betHasLegs && toggleBetExpansion(bet.id)}>
+                        <TableRow className="hover:bg-muted/30">
+                          <TableCell className="text-xl">
+                            <div className="flex items-center gap-1">
+                              {getSportIcon(bet.sport)}
+                              {betHasLegs && (
+                                <CollapsibleTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                    {isExpanded ? (
+                                      <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                                    ) : (
+                                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                    )}
+                                  </Button>
+                                </CollapsibleTrigger>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
+                          </TableCell>
+                          <TableCell className="font-medium max-w-[200px] truncate">
+                            {betHasLegs ? (
+                              <div className="flex items-center gap-1">
+                                <Badge variant="secondary" className="text-xs">
+                                  {legs.length} {language === 'fr' ? 'sélections' : 'legs'}
+                                </Badge>
+                              </div>
+                            ) : (
+                              bet.match_name
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {betHasLegs ? (
+                              <span className="text-xs">{bet.selection}</span>
+                            ) : (
+                              bet.selection
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {formatOdds(bet.odds_taken)}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {bet.units.toFixed(2)} {currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency}
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 px-2 flex items-center gap-1 hover:bg-muted">
+                                  {getResultBadge(bet.result)}
+                                  <Edit2 className="w-3 h-3 ml-1 text-muted-foreground" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="start">
+                                <DropdownMenuItem 
+                                  onClick={() => handleQuickResult(bet, 'WIN')}
+                                  className="text-success"
+                                >
+                                  ✅ {t('won')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleQuickResult(bet, 'LOSS')}
+                                  className="text-destructive"
+                                >
+                                  ❌ {t('lost')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleQuickResult(bet, 'PUSH')}
+                                >
+                                  ➖ {t('push')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleQuickResult(bet, 'PENDING')}
+                                  className="text-warning"
+                                >
+                                  ⏳ {t('pending')}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                          <TableCell className={cn(
+                            "text-right font-mono font-medium",
+                            bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : ''
+                          )}>
+                            {formatUnits(bet.profit, currency)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive">
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    {t('deleteWarning')}
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => onDeleteBet(bet.id)}
+                                    className="bg-destructive text-destructive-foreground"
+                                  >
+                                    {t('delete')}
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </TableCell>
+                        </TableRow>
+                        
+                        {/* Expanded legs details */}
+                        {betHasLegs && (
+                          <CollapsibleContent asChild>
+                            <TableRow className="bg-muted/20 hover:bg-muted/30">
+                              <TableCell colSpan={9} className="p-0">
+                                <div className="px-4 py-3 space-y-2">
+                                  <p className="text-xs font-medium text-muted-foreground mb-2">
+                                    {language === 'fr' ? 'Détails du combiné' : 'Parlay details'}
+                                  </p>
+                                  <div className="grid gap-2">
+                                    {legs.map((leg, index) => (
+                                      <div 
+                                        key={index} 
+                                        className="flex items-center gap-3 p-2 bg-background rounded-md border text-sm"
+                                      >
+                                        <span className="text-lg">{SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}</span>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-medium truncate">{leg.match_name}</p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {leg.league && <span>{leg.league} • </span>}
+                                            {leg.selection}
+                                          </p>
+                                        </div>
+                                        <Badge variant="outline" className="font-mono">
+                                          {formatOdds(leg.odds)}
+                                        </Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          </CollapsibleContent>
+                        )}
+                      </Collapsible>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

@@ -39,7 +39,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-lg">
+      <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-lg pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-xl md:text-2xl font-bold text-primary flex items-center gap-2">
             🎯 BetTracker Pro

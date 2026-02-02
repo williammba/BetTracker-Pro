@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { checkRateLimit, clearRateLimit, generateDeviceFingerprint } from '@/lib/security';
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +13,10 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Max login attempts before rate limiting
+const MAX_LOGIN_ATTEMPTS = 5;
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -25,6 +30,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Clear rate limit on successful login
+        if (event === 'SIGNED_IN') {
+          clearRateLimit('auth_login');
+        }
       }
     );
 
@@ -40,13 +50,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, displayName?: string) => {
     try {
+      // Rate limiting check
+      if (!checkRateLimit('auth_signup', MAX_LOGIN_ATTEMPTS, RATE_LIMIT_WINDOW_MS)) {
+        throw new Error('Too many attempts. Please wait before trying again.');
+      }
+
+      // Generate device fingerprint for fraud detection
+      const deviceFingerprint = generateDeviceFingerprint();
+
       const { error } = await supabase.auth.signUp({
-        email,
+        email: email.trim().toLowerCase(),
         password,
         options: {
           emailRedirectTo: window.location.origin,
           data: {
-            display_name: displayName,
+            display_name: displayName?.trim(),
+            device_fingerprint: deviceFingerprint,
+            signup_timestamp: new Date().toISOString(),
           },
         },
       });
@@ -61,12 +81,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     try {
+      // Rate limiting check
+      if (!checkRateLimit('auth_login', MAX_LOGIN_ATTEMPTS, RATE_LIMIT_WINDOW_MS)) {
+        throw new Error('Too many login attempts. Please wait 5 minutes before trying again.');
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim().toLowerCase(),
         password,
       });
 
       if (error) throw error;
+
+      // Clear rate limit on success
+      clearRateLimit('auth_login');
 
       return { error: null };
     } catch (error) {

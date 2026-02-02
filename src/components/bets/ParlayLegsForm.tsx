@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { SPORTS, BET_TYPES, LEAGUES } from '@/types/bet';
+import { SPORTS } from '@/types/bet';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -18,17 +18,17 @@ export interface ParlayLeg {
   odds: number;
 }
 
-const SPORT_EXAMPLES: Record<string, { match: string; selection: string }> = {
-  baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML' },
-  basketball: { match: 'Lakers vs Celtics', selection: 'Lakers -5.5' },
-  football: { match: 'Chiefs vs 49ers', selection: 'Over 45.5' },
-  hockey: { match: 'Canadiens vs Bruins', selection: 'Bruins ML' },
-  soccer: { match: 'PSG vs OM', selection: 'PSG Win' },
-  tennis: { match: 'Nadal vs Djokovic', selection: 'Nadal +1.5 sets' },
-  mma: { match: 'Jones vs Miocic', selection: 'Jones by KO' },
-  golf: { match: 'PGA Championship', selection: 'Scheffler Top 5' },
-  esports: { match: 'T1 vs Gen.G', selection: 'T1 ML' },
-  other: { match: 'Event name', selection: 'Your pick' },
+const SPORT_EXAMPLES: Record<string, { match: string; selection: string; betType: string }> = {
+  baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML', betType: 'Moneyline' },
+  basketball: { match: 'Lakers vs Celtics', selection: 'Lakers -5.5', betType: 'Spread -5.5' },
+  football: { match: 'Chiefs vs 49ers', selection: 'Over 45.5', betType: 'Over/Under 45.5' },
+  hockey: { match: 'Canadiens vs Bruins', selection: 'Bruins ML', betType: 'Puck Line' },
+  soccer: { match: 'PSG vs OM', selection: 'PSG Win', betType: '1X2' },
+  tennis: { match: 'Nadal vs Djokovic', selection: 'Nadal +1.5 sets', betType: 'Handicap Sets' },
+  mma: { match: 'Jones vs Miocic', selection: 'Jones by KO', betType: 'Method of Victory' },
+  golf: { match: 'PGA Championship', selection: 'Scheffler Top 5', betType: 'Top 5 Finish' },
+  esports: { match: 'T1 vs Gen.G', selection: 'T1 ML', betType: 'Map Winner' },
+  other: { match: 'Event name', selection: 'Your pick', betType: 'Custom' },
 };
 
 interface ParlayLegsFormProps {
@@ -78,12 +78,9 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
     );
   };
 
-  const getLeagues = (sport: string) => {
-    return sport ? LEAGUES[sport as keyof typeof LEAGUES] || [] : [];
-  };
 
   const getExamples = (sport: string) => {
-    return SPORT_EXAMPLES[sport] || { match: '', selection: '' };
+    return SPORT_EXAMPLES[sport] || { match: '', selection: '', betType: '' };
   };
 
   const combinedOdds = legs.reduce((acc, leg) => {
@@ -106,7 +103,7 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
       <div className="space-y-3">
         {legs.map((leg, index) => {
           const examples = getExamples(leg.sport);
-          const leagues = getLeagues(leg.sport);
+          
 
           return (
             <Card key={leg.id} className="border border-border/50 bg-muted/30">
@@ -163,21 +160,12 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                   {/* Bet Type */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('betType')}</Label>
-                    <Select
+                    <Input
                       value={leg.bet_type}
-                      onValueChange={(value) => updateLeg(leg.id, 'bet_type', value)}
-                    >
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder={t('selectBetType')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BET_TYPES.filter(type => type.value !== 'PARLAY').map(type => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onChange={(e) => updateLeg(leg.id, 'bet_type', e.target.value)}
+                      placeholder={examples.betType || (language === 'fr' ? 'Ex: Moneyline...' : 'Ex: Moneyline...')}
+                      className="h-9"
+                    />
                   </div>
 
                   {/* Match */}

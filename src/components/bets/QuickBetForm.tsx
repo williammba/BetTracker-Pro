@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { SPORTS, BET_TYPES, LEAGUES, BetFormData, BetResult, ParlayLegData } from '@/types/bet';
+import { SPORTS, LEAGUES, BetFormData, BetResult, ParlayLegData } from '@/types/bet';
 import { usToEu } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useProfile } from '@/hooks/useProfile';
@@ -17,17 +17,17 @@ import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { ParlayLegsForm, ParlayLeg } from './ParlayLegsForm';
 
-const SPORT_EXAMPLES: Record<string, { match: string; selection: string }> = {
-  baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML' },
-  basketball: { match: 'Lakers vs Celtics', selection: 'Lakers -5.5' },
-  football: { match: 'Chiefs vs 49ers', selection: 'Over 45.5' },
-  hockey: { match: 'Canadiens vs Bruins', selection: 'Bruins ML' },
-  soccer: { match: 'PSG vs OM', selection: 'PSG Win' },
-  tennis: { match: 'Nadal vs Djokovic', selection: 'Nadal +1.5 sets' },
-  mma: { match: 'Jones vs Miocic', selection: 'Jones by KO' },
-  golf: { match: 'PGA Championship', selection: 'Scheffler Top 5' },
-  esports: { match: 'T1 vs Gen.G', selection: 'T1 ML' },
-  other: { match: 'Event name', selection: 'Your pick' },
+const SPORT_EXAMPLES: Record<string, { match: string; selection: string; betType: string }> = {
+  baseball: { match: 'Yankees vs Red Sox', selection: 'Yankees ML', betType: 'Moneyline' },
+  basketball: { match: 'Lakers vs Celtics', selection: 'Lakers -5.5', betType: 'Spread -5.5' },
+  football: { match: 'Chiefs vs 49ers', selection: 'Over 45.5', betType: 'Over/Under 45.5' },
+  hockey: { match: 'Canadiens vs Bruins', selection: 'Bruins ML', betType: 'Puck Line' },
+  soccer: { match: 'PSG vs OM', selection: 'PSG Win', betType: '1X2' },
+  tennis: { match: 'Nadal vs Djokovic', selection: 'Nadal +1.5 sets', betType: 'Handicap Sets' },
+  mma: { match: 'Jones vs Miocic', selection: 'Jones by KO', betType: 'Method of Victory' },
+  golf: { match: 'PGA Championship', selection: 'Scheffler Top 5', betType: 'Top 5 Finish' },
+  esports: { match: 'T1 vs Gen.G', selection: 'T1 ML', betType: 'Map Winner' },
+  other: { match: 'Event name', selection: 'Your pick', betType: 'Custom' },
 };
 
 const betSchema = z.object({
@@ -183,7 +183,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
   };
 
   const leagues = selectedSport ? LEAGUES[selectedSport as keyof typeof LEAGUES] || [] : [];
-  const sportExamples = SPORT_EXAMPLES[selectedSport] || { match: '', selection: '' };
+  const sportExamples = SPORT_EXAMPLES[selectedSport] || { match: '', selection: '', betType: '' };
 
   return (
     <Card className="border-2 border-primary/20">
@@ -208,19 +208,13 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>{t('betType')}</Label>
-              <Select onValueChange={(value) => setValue('bet_type', value)}>
-                <SelectTrigger className={errors.bet_type ? 'border-destructive' : ''}>
-                  <SelectValue placeholder={t('selectBetType')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {BET_TYPES.map(type => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="bet_type">{t('betType')}</Label>
+              <Input
+                id="bet_type"
+                placeholder={sportExamples.betType || (language === 'fr' ? 'Ex: Moneyline, Spread...' : 'Ex: Moneyline, Spread...')}
+                {...register('bet_type')}
+                className={errors.bet_type ? 'border-destructive' : ''}
+              />
             </div>
 
             {!isParlay && (

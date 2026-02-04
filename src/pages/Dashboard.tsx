@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatsCards } from '@/components/dashboard/StatsCards';
 import { BankrollChart, SportsPieChart, BetTypeBarChart } from '@/components/dashboard/Charts';
 import { CLVAnalysis } from '@/components/dashboard/CLVAnalysis';
+import { ParlayStats } from '@/components/dashboard/ParlayStats';
 import { QuickBetForm } from '@/components/bets/QuickBetForm';
 import { BetsHistory } from '@/components/bets/BetsHistory';
 import { SettingsPage } from '@/components/settings/SettingsPage';
@@ -99,6 +100,9 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <BetTypeBarChart bets={bets} />
               <CLVAnalysis stats={stats} />
+            </div>
+            <div className="grid grid-cols-1 gap-6">
+              <ParlayStats bets={bets} currency={currency} />
             </div>
           </TabsContent>
 

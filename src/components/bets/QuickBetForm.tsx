@@ -79,25 +79,26 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
     },
   });
 
-  const watchedBetType = watch('bet_type');
-
-  // Detect if parlay is selected
-  useEffect(() => {
-    const isParlayType = watchedBetType === 'PARLAY';
-    setIsParlay(isParlayType);
-    
-    if (isParlayType && parlayLegs.length === 0) {
-      setParlayLegs([{
-        id: crypto.randomUUID(),
-        match_name: '',
-        sport: '',
-        league: '',
-        bet_type: '',
-        selection: '',
-        odds: 0,
-      }]);
+  // Toggle parlay mode function
+  const handleParlayToggle = (enabled: boolean) => {
+    setIsParlay(enabled);
+    if (enabled) {
+      setValue('bet_type', language === 'fr' ? 'Combiné' : 'Parlay');
+      if (parlayLegs.length === 0 || (parlayLegs.length === 1 && !parlayLegs[0].match_name)) {
+        setParlayLegs([{
+          id: crypto.randomUUID(),
+          match_name: '',
+          sport: '',
+          league: '',
+          bet_type: '',
+          selection: '',
+          odds: 0,
+        }]);
+      }
+    } else {
+      setValue('bet_type', '');
     }
-  }, [watchedBetType]);
+  };
 
   // Calculate combined odds from parlay legs
   const combinedOdds = parlayLegs.reduce((acc, leg) => {
@@ -195,6 +196,28 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+          {/* Parlay Toggle */}
+          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border/50">
+            <div className="flex items-center gap-3">
+              <span className="text-lg">🎯</span>
+              <div>
+                <Label htmlFor="parlay-toggle" className="font-medium cursor-pointer">
+                  {language === 'fr' ? 'Pari Combiné' : 'Parlay Bet'}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {language === 'fr' 
+                    ? 'Combinez plusieurs événements en un seul pari' 
+                    : 'Combine multiple events into one bet'}
+                </p>
+              </div>
+            </div>
+            <Switch
+              id="parlay-toggle"
+              checked={isParlay}
+              onCheckedChange={handleParlayToggle}
+            />
+          </div>
+
           {/* Row 1: Date and Bet Type (always visible) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
@@ -214,6 +237,7 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
                 placeholder={sportExamples.betType || (language === 'fr' ? 'Ex: Moneyline, Spread...' : 'Ex: Moneyline, Spread...')}
                 {...register('bet_type')}
                 className={errors.bet_type ? 'border-destructive' : ''}
+                disabled={isParlay}
               />
             </div>
 

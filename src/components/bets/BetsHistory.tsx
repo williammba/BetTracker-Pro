@@ -33,6 +33,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSport, setFilterSport] = useState<string>('all');
   const [filterResult, setFilterResult] = useState<string>('all');
+  const [filterBetType, setFilterBetType] = useState<string>('all');
   const [sortField, setSortField] = useState<SortField>('bet_date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [isExporting, setIsExporting] = useState(false);
@@ -86,7 +87,11 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                            bet.selection.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesSport = filterSport === 'all' || bet.sport === filterSport;
       const matchesResult = filterResult === 'all' || bet.result === filterResult;
-      return matchesSearch && matchesSport && matchesResult;
+      const isParlay = bet.legs && Array.isArray(bet.legs) && bet.legs.length > 0;
+      const matchesBetType = filterBetType === 'all' || 
+                             (filterBetType === 'parlay' && isParlay) || 
+                             (filterBetType === 'single' && !isParlay);
+      return matchesSearch && matchesSport && matchesResult && matchesBetType;
     })
     .sort((a, b) => {
       let comparison = 0;
@@ -226,6 +231,17 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
               <SelectItem value="LOSS">❌ {t('losses')}</SelectItem>
               <SelectItem value="PUSH">➖ {t('pushes')}</SelectItem>
               <SelectItem value="PENDING">⏳ {t('pending')}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={filterBetType} onValueChange={setFilterBetType}>
+            <SelectTrigger className="w-full md:w-40">
+              <SelectValue placeholder={language === 'fr' ? 'Type' : 'Type'} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{language === 'fr' ? 'Tous les types' : 'All types'}</SelectItem>
+              <SelectItem value="single">🎲 {language === 'fr' ? 'Paris simples' : 'Single bets'}</SelectItem>
+              <SelectItem value="parlay">🎯 {language === 'fr' ? 'Combinés' : 'Parlays'}</SelectItem>
             </SelectContent>
           </Select>
         </div>

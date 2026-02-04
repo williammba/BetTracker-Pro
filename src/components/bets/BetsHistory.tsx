@@ -51,7 +51,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
   };
 
   const hasLegs = (bet: Bet) => {
-    return bet.bet_type === 'PARLAY' && bet.legs && Array.isArray(bet.legs) && bet.legs.length > 0;
+    return bet.legs && Array.isArray(bet.legs) && bet.legs.length > 0;
   };
 
   const getSportIcon = (sport: string) => {
@@ -314,22 +314,40 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                           <TableCell className="text-sm">
                             {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
                           </TableCell>
-                          <TableCell className="font-medium max-w-[200px] truncate">
+                          <TableCell className="font-medium max-w-[250px]">
                             {betHasLegs ? (
-                              <div className="flex items-center gap-1">
-                                <Badge variant="secondary" className="text-xs">
-                                  {legs.length} {language === 'fr' ? 'sélections' : 'legs'}
-                                </Badge>
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Badge className="bg-primary/20 text-primary border-primary/30 text-xs font-semibold">
+                                    🎯 {legs.length}x {language === 'fr' ? 'Combiné' : 'Parlay'}
+                                  </Badge>
+                                </div>
+                                {/* Mini preview of legs */}
+                                <div className="flex flex-wrap gap-1">
+                                  {legs.slice(0, 3).map((leg, idx) => (
+                                    <span key={idx} className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                      {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'} {leg.match_name.split(' vs ')[0]?.substring(0, 8) || leg.match_name.substring(0, 8)}
+                                    </span>
+                                  ))}
+                                  {legs.length > 3 && (
+                                    <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                      +{legs.length - 3}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             ) : (
-                              bet.match_name
+                              <span className="truncate block">{bet.match_name}</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
+                          <TableCell className="text-sm text-muted-foreground max-w-[150px]">
                             {betHasLegs ? (
-                              <span className="text-xs">{bet.selection}</span>
+                              <span className="text-xs italic truncate block">
+                                {legs.map(l => l.selection).slice(0, 2).join(', ')}
+                                {legs.length > 2 && '...'}
+                              </span>
                             ) : (
-                              bet.selection
+                              <span className="truncate block">{bet.selection}</span>
                             )}
                           </TableCell>
                           <TableCell className="text-right font-mono">
@@ -410,31 +428,54 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                         {/* Expanded legs details */}
                         {betHasLegs && (
                           <CollapsibleContent asChild>
-                            <TableRow className="bg-muted/20 hover:bg-muted/30">
+                            <TableRow className="bg-gradient-to-r from-primary/5 to-transparent hover:from-primary/10">
                               <TableCell colSpan={9} className="p-0">
-                                <div className="px-4 py-3 space-y-2">
-                                  <p className="text-xs font-medium text-muted-foreground mb-2">
-                                    {language === 'fr' ? 'Détails du combiné' : 'Parlay details'}
-                                  </p>
+                                <div className="px-6 py-4">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <div className="h-px flex-1 bg-gradient-to-r from-primary/30 to-transparent"></div>
+                                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+                                      {language === 'fr' ? 'Détails du combiné' : 'Parlay Breakdown'}
+                                    </span>
+                                    <div className="h-px flex-1 bg-gradient-to-l from-primary/30 to-transparent"></div>
+                                  </div>
                                   <div className="grid gap-2">
                                     {legs.map((leg, index) => (
                                       <div 
                                         key={index} 
-                                        className="flex items-center gap-3 p-2 bg-background rounded-md border text-sm"
+                                        className="flex items-center gap-4 p-3 bg-card rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow"
                                       >
-                                        <span className="text-lg">{SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}</span>
-                                        <div className="flex-1 min-w-0">
-                                          <p className="font-medium truncate">{leg.match_name}</p>
-                                          <p className="text-xs text-muted-foreground">
-                                            {leg.league && <span>{leg.league} • </span>}
-                                            {leg.selection}
-                                          </p>
+                                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted text-xl">
+                                          {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
                                         </div>
-                                        <Badge variant="outline" className="font-mono">
-                                          {formatOdds(leg.odds)}
-                                        </Badge>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-2 mb-0.5">
+                                            <p className="font-semibold truncate">{leg.match_name}</p>
+                                            {leg.league && (
+                                              <Badge variant="outline" className="text-xs shrink-0">
+                                                {leg.league}
+                                              </Badge>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-2 text-sm">
+                                            <span className="text-muted-foreground">{leg.bet_type || (language === 'fr' ? 'Type' : 'Type')}:</span>
+                                            <span className="font-medium text-foreground">{leg.selection}</span>
+                                          </div>
+                                        </div>
+                                        <div className="text-right">
+                                          <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-sm">
+                                            @{formatOdds(leg.odds)}
+                                          </Badge>
+                                        </div>
                                       </div>
                                     ))}
+                                  </div>
+                                  <div className="mt-3 pt-3 border-t border-border/50 flex justify-end">
+                                    <div className="text-sm">
+                                      <span className="text-muted-foreground">{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'}</span>
+                                      <span className="ml-2 font-bold text-primary font-mono">
+                                        @{formatOdds(legs.reduce((acc, leg) => acc * (leg.odds || 1), 1))}
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
                               </TableCell>

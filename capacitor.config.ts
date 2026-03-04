@@ -7,7 +7,15 @@ const config: CapacitorConfig = {
   server: {
     url: 'https://4f9002ca-4f68-4415-bfce-cf5369933832.lovableproject.com?forceHideBadge=true',
     cleartext: true
-  }
+  },
+  android: {
+    appendUrlToExternalHandlers: true,
+  },
+  plugins: {
+    Browser: {
+      // Use Chrome Custom Tabs on Android
+    },
+  },
 };
 
 export default config;

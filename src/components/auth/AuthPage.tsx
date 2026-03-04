@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { ResetPasswordForm } from './ResetPasswordForm';
-import { lovable } from '@/integrations/lovable';
+import { signInWithGoogleNative } from '@/lib/capacitor-auth';
 
 export function AuthPage() {
   const { signIn, signUp } = useAuth();
@@ -71,9 +71,7 @@ export function AuthPage() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
+      const { error } = await signInWithGoogleNative();
       if (error) {
         toast.error(error.message);
       }

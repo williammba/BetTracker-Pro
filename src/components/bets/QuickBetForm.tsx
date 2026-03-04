@@ -272,7 +272,9 @@ export function QuickBetForm({ onSubmit, isLoading }: QuickBetFormProps) {
               <ParlayLegsForm
                 legs={parlayLegs}
                 onLegsChange={setParlayLegs}
-                maxLegs={5}
+                maxLegs={10}
+                stake={watch('units')}
+                currency={profile?.currency || 'EUR'}
               />
             </div>
           )}

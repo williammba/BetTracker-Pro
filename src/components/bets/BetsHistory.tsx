@@ -450,46 +450,74 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                                   <div className="flex items-center gap-2 mb-3">
                                     <div className="h-px flex-1 bg-gradient-to-r from-primary/30 to-transparent"></div>
                                     <span className="text-xs font-semibold text-primary uppercase tracking-wide">
-                                      {language === 'fr' ? 'Détails du combiné' : 'Parlay Breakdown'}
+                                      {language === 'fr' ? 'Détails du combiné' : 'Parlay Breakdown'} — {legs.length} {language === 'fr' ? 'événements' : 'legs'}
                                     </span>
                                     <div className="h-px flex-1 bg-gradient-to-l from-primary/30 to-transparent"></div>
                                   </div>
-                                  <div className="grid gap-2">
-                                    {legs.map((leg, index) => (
-                                      <div 
-                                        key={index} 
-                                        className="flex items-center gap-4 p-3 bg-card rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow"
-                                      >
-                                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted text-xl">
-                                          {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <div className="flex items-center gap-2 mb-0.5">
-                                            <p className="font-semibold truncate">{leg.match_name}</p>
-                                            {leg.league && (
-                                              <Badge variant="outline" className="text-xs shrink-0">
-                                                {leg.league}
-                                              </Badge>
-                                            )}
+                                  <div className="relative">
+                                    {/* Visual connector line */}
+                                    {legs.length > 1 && (
+                                      <div className="absolute left-5 top-6 bottom-6 w-0.5 bg-gradient-to-b from-primary/30 via-primary/15 to-primary/30 hidden sm:block" />
+                                    )}
+                                    <div className="grid gap-2">
+                                      {legs.map((leg, index) => (
+                                        <div 
+                                          key={index} 
+                                          className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow relative"
+                                        >
+                                          {/* Step number */}
+                                          <div className="relative z-10 flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 border-2 border-primary/20 shrink-0">
+                                            <span className="text-xs font-bold text-primary">{index + 1}</span>
                                           </div>
-                                          <div className="flex items-center gap-2 text-sm">
-                                            <span className="text-muted-foreground">{leg.bet_type || (language === 'fr' ? 'Type' : 'Type')}:</span>
-                                            <span className="font-medium text-foreground">{leg.selection}</span>
+                                          {/* Sport icon */}
+                                          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-muted text-lg shrink-0">
+                                            {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                                              <p className="font-semibold truncate text-sm">{leg.match_name}</p>
+                                              {leg.league && (
+                                                <Badge variant="outline" className="text-[10px] h-5 shrink-0">
+                                                  {leg.league}
+                                                </Badge>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-2 text-xs">
+                                              {leg.bet_type && (
+                                                <span className="text-muted-foreground">{leg.bet_type}:</span>
+                                              )}
+                                              <span className="font-medium text-foreground">{leg.selection}</span>
+                                            </div>
+                                          </div>
+                                          <div className="text-right shrink-0">
+                                            <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-sm">
+                                              @{formatOdds(leg.odds)}
+                                            </Badge>
                                           </div>
                                         </div>
-                                        <div className="text-right">
-                                          <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-sm">
-                                            @{formatOdds(leg.odds)}
-                                          </Badge>
-                                        </div>
-                                      </div>
-                                    ))}
+                                      ))}
+                                    </div>
                                   </div>
-                                  <div className="mt-3 pt-3 border-t border-border/50 flex justify-end">
+                                  {/* Footer with combined odds and potential payout */}
+                                  <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-4 text-sm">
+                                      <div>
+                                        <span className="text-muted-foreground">{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'}</span>
+                                        <span className="ml-2 font-bold text-primary font-mono">
+                                          @{formatOdds(legs.reduce((acc, leg) => acc * (leg.odds || 1), 1))}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        <span className="text-muted-foreground">{language === 'fr' ? 'Mise:' : 'Stake:'}</span>
+                                        <span className="ml-2 font-medium font-mono">
+                                          {formatCurrency(bet.units, currency)}
+                                        </span>
+                                      </div>
+                                    </div>
                                     <div className="text-sm">
-                                      <span className="text-muted-foreground">{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'}</span>
-                                      <span className="ml-2 font-bold text-primary font-mono">
-                                        @{formatOdds(legs.reduce((acc, leg) => acc * (leg.odds || 1), 1))}
+                                      <span className="text-muted-foreground">{language === 'fr' ? 'Gain potentiel:' : 'Potential payout:'}</span>
+                                      <span className="ml-2 font-bold text-success font-mono">
+                                        {formatCurrency(bet.units * legs.reduce((acc, leg) => acc * (leg.odds || 1), 1), currency)}
                                       </span>
                                     </div>
                                   </div>

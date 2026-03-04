@@ -4,9 +4,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { SPORTS } from '@/types/bet';
 import { useLanguage } from '@/hooks/useLanguage';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface ParlayLeg {
   id: string;
@@ -35,9 +37,11 @@ interface ParlayLegsFormProps {
   legs: ParlayLeg[];
   onLegsChange: (legs: ParlayLeg[]) => void;
   maxLegs?: number;
+  stake?: number;
+  currency?: string;
 }
 
-export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFormProps) {
+export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 10, stake, currency }: ParlayLegsFormProps) {
   const { t, language } = useLanguage();
 
   const createEmptyLeg = (): ParlayLeg => ({
@@ -67,7 +71,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
       legs.map(leg => {
         if (leg.id === id) {
           const updated = { ...leg, [field]: value };
-          // Reset league when sport changes
           if (field === 'sport') {
             updated.league = '';
           }
@@ -78,55 +81,126 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
     );
   };
 
+  const duplicateLeg = (leg: ParlayLeg) => {
+    if (legs.length < maxLegs) {
+      onLegsChange([...legs, { ...leg, id: crypto.randomUUID() }]);
+    }
+  };
 
   const getExamples = (sport: string) => {
     return SPORT_EXAMPLES[sport] || { match: '', selection: '', betType: '' };
   };
 
-  const combinedOdds = legs.reduce((acc, leg) => {
-    return leg.odds > 0 ? acc * leg.odds : acc;
-  }, 1);
+  const validLegs = legs.filter(l => l.odds > 0);
+  const combinedOdds = validLegs.reduce((acc, leg) => acc * leg.odds, 1);
+  const potentialPayout = stake && combinedOdds > 1 ? stake * combinedOdds : 0;
+  const potentialProfit = stake && combinedOdds > 1 ? stake * (combinedOdds - 1) : 0;
+  const impliedProbability = combinedOdds > 1 ? (1 / combinedOdds) * 100 : 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      {/* Header with stats */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <Label className="text-base font-semibold">
           {language === 'fr' ? 'Événements du combiné' : 'Parlay Legs'} ({legs.length}/{maxLegs})
         </Label>
-        {combinedOdds > 1 && (
-          <div className="text-sm font-medium text-primary">
-            {language === 'fr' ? 'Cote combinée' : 'Combined Odds'}: {combinedOdds.toFixed(2)}
-          </div>
-        )}
+        <div className="flex items-center gap-3 flex-wrap">
+          {combinedOdds > 1 && (
+            <Badge variant="outline" className="font-mono text-primary border-primary/30">
+              {language === 'fr' ? 'Cote' : 'Odds'}: {combinedOdds.toFixed(2)}
+            </Badge>
+          )}
+          {impliedProbability > 0 && (
+            <Badge variant="outline" className="font-mono text-muted-foreground">
+              {impliedProbability.toFixed(1)}% {language === 'fr' ? 'prob.' : 'prob.'}
+            </Badge>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-3">
+      {/* Potential payout bar */}
+      {potentialPayout > 0 && (
+        <div className="flex items-center justify-between p-3 rounded-lg bg-success/10 border border-success/20">
+          <div className="text-sm">
+            <span className="text-muted-foreground">{language === 'fr' ? 'Gain potentiel:' : 'Potential payout:'}</span>
+            <span className="ml-2 font-bold text-success">
+              {potentialPayout.toFixed(2)} {currency || 'EUR'}
+            </span>
+          </div>
+          <div className="text-sm">
+            <span className="text-muted-foreground">{language === 'fr' ? 'Profit:' : 'Profit:'}</span>
+            <span className="ml-2 font-bold text-success">
+              +{potentialProfit.toFixed(2)} {currency || 'EUR'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Legs */}
+      <div className="space-y-3 relative">
+        {/* Connector line */}
+        {legs.length > 1 && (
+          <div className="absolute left-5 top-8 bottom-8 w-0.5 bg-gradient-to-b from-primary/40 via-primary/20 to-primary/40 hidden md:block" />
+        )}
+
         {legs.map((leg, index) => {
           const examples = getExamples(leg.sport);
-          
+          const isComplete = leg.match_name && leg.selection && leg.odds > 0;
 
           return (
-            <Card key={leg.id} className="border border-border/50 bg-muted/30">
+            <Card key={leg.id} className={cn(
+              "border transition-all",
+              isComplete 
+                ? "border-success/30 bg-success/5" 
+                : "border-border/50 bg-muted/30"
+            )}>
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {language === 'fr' ? `Événement ${index + 1}` : `Leg ${index + 1}`}
-                  </span>
-                  {legs.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeLeg(leg.id)}
-                      className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <div className={cn(
+                      "flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold",
+                      isComplete 
+                        ? "bg-success/20 text-success" 
+                        : "bg-muted text-muted-foreground"
+                    )}>
+                      {index + 1}
+                    </div>
+                    <span className="text-sm font-medium text-muted-foreground">
+                      {language === 'fr' ? `Événement ${index + 1}` : `Leg ${index + 1}`}
+                    </span>
+                    {isComplete && (
+                      <Badge variant="outline" className="text-[10px] h-5 border-success/30 text-success">
+                        ✓
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {legs.length < maxLegs && isComplete && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => duplicateLeg(leg)}
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        {language === 'fr' ? 'Dupliquer' : 'Duplicate'}
+                      </Button>
+                    )}
+                    {legs.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeLeg(leg.id)}
+                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {/* Sport */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('sport')}</Label>
                     <Select
@@ -146,7 +220,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                     </Select>
                   </div>
 
-                  {/* League */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('league')}</Label>
                     <Input
@@ -157,7 +230,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                     />
                   </div>
 
-                  {/* Bet Type */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('betType')}</Label>
                     <Input
@@ -168,7 +240,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                     />
                   </div>
 
-                  {/* Match */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('matchTeams')}</Label>
                     <Input
@@ -179,7 +250,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                     />
                   </div>
 
-                  {/* Selection */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('selection')}</Label>
                     <Input
@@ -190,7 +260,6 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
                     />
                   </div>
 
-                  {/* Odds */}
                   <div className="space-y-1">
                     <Label className="text-xs">{t('oddsTaken')}</Label>
                     <Input
@@ -216,10 +285,10 @@ export function ParlayLegsForm({ legs, onLegsChange, maxLegs = 5 }: ParlayLegsFo
           variant="outline"
           size="sm"
           onClick={addLeg}
-          className="w-full"
+          className="w-full border-dashed"
         >
           <Plus className="w-4 h-4 mr-2" />
-          {language === 'fr' ? 'Ajouter un événement' : 'Add Leg'}
+          {language === 'fr' ? 'Ajouter un événement' : 'Add Leg'} ({legs.length}/{maxLegs})
         </Button>
       )}
     </div>

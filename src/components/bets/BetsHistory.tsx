@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Search, Trash2, ArrowUpDown, Edit2, Mail, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -246,293 +246,269 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
           </Select>
         </div>
 
-        {/* Table */}
-        <div className="rounded-lg border overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/50">
-                  <TableHead className="w-12">{t('sport')}</TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:text-primary"
-                    onClick={() => handleSort('bet_date')}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t('date')}
-                      <ArrowUpDown className="w-3 h-3" />
-                    </div>
-                  </TableHead>
-                  <TableHead>{t('match')}</TableHead>
-                  <TableHead>{t('selection')}</TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:text-primary text-right"
-                    onClick={() => handleSort('odds_taken')}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      {t('odds')}
-                      <ArrowUpDown className="w-3 h-3" />
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:text-primary text-right"
-                    onClick={() => handleSort('units')}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      {t('units')}
-                      <ArrowUpDown className="w-3 h-3" />
-                    </div>
-                  </TableHead>
-                  <TableHead>{t('result')}</TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:text-primary text-right"
-                    onClick={() => handleSort('profit')}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      {t('profit')}
-                      <ArrowUpDown className="w-3 h-3" />
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredBets.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                      {t('noBetsFound')}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredBets.map(bet => {
-                    const betHasLegs = hasLegs(bet);
-                    const isExpanded = expandedBets.has(bet.id);
-                    const legs = betHasLegs ? (bet.legs as Array<{ match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number }>) : [];
+        {/* Sort controls */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm text-muted-foreground">{language === 'fr' ? 'Trier par:' : 'Sort by:'}</span>
+          {([
+            { field: 'bet_date' as SortField, label: t('date') },
+            { field: 'profit' as SortField, label: t('profit') },
+            { field: 'odds_taken' as SortField, label: t('odds') },
+            { field: 'units' as SortField, label: t('units') },
+          ]).map(({ field, label }) => (
+            <Button
+              key={field}
+              variant={sortField === field ? 'default' : 'outline'}
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={() => handleSort(field)}
+            >
+              {label}
+              <ArrowUpDown className="w-3 h-3" />
+            </Button>
+          ))}
+        </div>
 
-                    return (
-                      <Collapsible key={bet.id} open={isExpanded} onOpenChange={() => betHasLegs && toggleBetExpansion(bet.id)}>
-                        <TableRow className="hover:bg-muted/30">
-                          <TableCell className="text-xl">
-                            <div className="flex items-center gap-1">
-                              {getSportIcon(bet.sport)}
-                              {betHasLegs && (
-                                <CollapsibleTrigger asChild>
-                                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                                    {isExpanded ? (
-                                      <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                                    ) : (
-                                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                    )}
-                                  </Button>
-                                </CollapsibleTrigger>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-sm">
+        {/* Cards grid */}
+        <div className="space-y-3">
+          {filteredBets.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              {t('noBetsFound')}
+            </div>
+          ) : (
+            filteredBets.map(bet => {
+              const betHasLegs = hasLegs(bet);
+              const isExpanded = expandedBets.has(bet.id);
+              const legs = betHasLegs ? (bet.legs as Array<{ match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number }>) : [];
+
+              return betHasLegs ? (
+                /* ===== PARLAY CARD ===== */
+                <Collapsible key={bet.id} open={isExpanded} onOpenChange={() => toggleBetExpansion(bet.id)}>
+                  <div className="rounded-xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card overflow-hidden shadow-sm hover:shadow-md transition-all">
+                    {/* Parlay accent bar */}
+                    <div className="h-1 bg-gradient-to-r from-primary via-accent to-primary" />
+                    
+                    <div className="p-4">
+                      {/* Header row */}
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className="bg-primary/15 text-primary border-primary/25 font-bold text-sm px-3 py-1">
+                            🎯 {legs.length}x {language === 'fr' ? 'Combiné' : 'Parlay'}
+                          </Badge>
+                          {getResultBadge(bet.result)}
+                          <span className="text-xs text-muted-foreground">
                             {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
-                          </TableCell>
-                          <TableCell className="font-medium max-w-[250px]">
-                            {betHasLegs ? (
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <Badge className="bg-primary/20 text-primary border-primary/30 text-xs font-semibold">
-                                    🎯 {legs.length}x {language === 'fr' ? 'Combiné' : 'Parlay'}
-                                  </Badge>
-                                </div>
-                                {/* Mini preview of legs */}
-                                <div className="flex flex-wrap gap-1">
-                                  {legs.slice(0, 3).map((leg, idx) => (
-                                    <span key={idx} className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                      {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'} {leg.match_name.split(' vs ')[0]?.substring(0, 8) || leg.match_name.substring(0, 8)}
-                                    </span>
-                                  ))}
-                                  {legs.length > 3 && (
-                                    <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                      +{legs.length - 3}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="truncate block">{bet.match_name}</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground max-w-[150px]">
-                            {betHasLegs ? (
-                              <span className="text-xs italic truncate block">
-                                {legs.map(l => l.selection).slice(0, 2).join(', ')}
-                                {legs.length > 2 && '...'}
-                              </span>
-                            ) : (
-                              <span className="truncate block">{bet.selection}</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right font-mono">
-                            {formatOdds(bet.odds_taken)}
-                          </TableCell>
-                          <TableCell className="text-right font-mono">
-                            {bet.units.toFixed(2)} {currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency}
-                          </TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 px-2 flex items-center gap-1 hover:bg-muted">
-                                  {getResultBadge(bet.result)}
-                                  <Edit2 className="w-3 h-3 ml-1 text-muted-foreground" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="start">
-                                <DropdownMenuItem 
-                                  onClick={() => handleQuickResult(bet, 'WIN')}
-                                  className="text-success"
-                                >
-                                  ✅ {t('won')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleQuickResult(bet, 'LOSS')}
-                                  className="text-destructive"
-                                >
-                                  ❌ {t('lost')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleQuickResult(bet, 'PUSH')}
-                                >
-                                  ➖ {t('push')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleQuickResult(bet, 'PENDING')}
-                                  className="text-warning"
-                                >
-                                  ⏳ {t('pending')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                          <TableCell className={cn(
-                            "text-right font-mono font-medium",
-                            bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : ''
-                          )}>
-                            {formatUnits(bet.profit, currency)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive">
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    {t('deleteWarning')}
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => onDeleteBet(bet.id)}
-                                    className="bg-destructive text-destructive-foreground"
-                                  >
-                                    {t('delete')}
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </TableCell>
-                        </TableRow>
-                        
-                        {/* Expanded legs details */}
-                        {betHasLegs && (
-                          <CollapsibleContent asChild>
-                            <TableRow className="bg-gradient-to-r from-primary/5 to-transparent hover:from-primary/10">
-                              <TableCell colSpan={9} className="p-0">
-                                <div className="px-6 py-4">
-                                  <div className="flex items-center gap-2 mb-3">
-                                    <div className="h-px flex-1 bg-gradient-to-r from-primary/30 to-transparent"></div>
-                                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">
-                                      {language === 'fr' ? 'Détails du combiné' : 'Parlay Breakdown'} — {legs.length} {language === 'fr' ? 'événements' : 'legs'}
-                                    </span>
-                                    <div className="h-px flex-1 bg-gradient-to-l from-primary/30 to-transparent"></div>
-                                  </div>
-                                  <div className="relative">
-                                    {/* Visual connector line */}
-                                    {legs.length > 1 && (
-                                      <div className="absolute left-5 top-6 bottom-6 w-0.5 bg-gradient-to-b from-primary/30 via-primary/15 to-primary/30 hidden sm:block" />
-                                    )}
-                                    <div className="grid gap-2">
-                                      {legs.map((leg, index) => (
-                                        <div 
-                                          key={index} 
-                                          className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow relative"
-                                        >
-                                          {/* Step number */}
-                                          <div className="relative z-10 flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 border-2 border-primary/20 shrink-0">
-                                            <span className="text-xs font-bold text-primary">{index + 1}</span>
-                                          </div>
-                                          {/* Sport icon */}
-                                          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-muted text-lg shrink-0">
-                                            {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
-                                          </div>
-                                          <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                                              <p className="font-semibold truncate text-sm">{leg.match_name}</p>
-                                              {leg.league && (
-                                                <Badge variant="outline" className="text-[10px] h-5 shrink-0">
-                                                  {leg.league}
-                                                </Badge>
-                                              )}
-                                            </div>
-                                            <div className="flex items-center gap-2 text-xs">
-                                              {leg.bet_type && (
-                                                <span className="text-muted-foreground">{leg.bet_type}:</span>
-                                              )}
-                                              <span className="font-medium text-foreground">{leg.selection}</span>
-                                            </div>
-                                          </div>
-                                          <div className="text-right shrink-0">
-                                            <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-sm">
-                                              @{formatOdds(leg.odds)}
-                                            </Badge>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  {/* Footer with combined odds and potential payout */}
-                                  <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-4 text-sm">
-                                      <div>
-                                        <span className="text-muted-foreground">{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'}</span>
-                                        <span className="ml-2 font-bold text-primary font-mono">
-                                          @{formatOdds(legs.reduce((acc, leg) => acc * (leg.odds || 1), 1))}
-                                        </span>
-                                      </div>
-                                      <div>
-                                        <span className="text-muted-foreground">{language === 'fr' ? 'Mise:' : 'Stake:'}</span>
-                                        <span className="ml-2 font-medium font-mono">
-                                          {formatCurrency(bet.units, currency)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                    <div className="text-sm">
-                                      <span className="text-muted-foreground">{language === 'fr' ? 'Gain potentiel:' : 'Potential payout:'}</span>
-                                      <span className="ml-2 font-bold text-success font-mono">
-                                        {formatCurrency(bet.units * legs.reduce((acc, leg) => acc * (leg.odds || 1), 1), currency)}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          </CollapsibleContent>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {/* Quick result */}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                                <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleQuickResult(bet, 'WIN')} className="text-success">✅ {t('won')}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleQuickResult(bet, 'LOSS')} className="text-destructive">❌ {t('lost')}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleQuickResult(bet, 'PUSH')}>➖ {t('push')}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleQuickResult(bet, 'PENDING')} className="text-warning">⏳ {t('pending')}</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
+                                <AlertDialogDescription>{t('deleteWarning')}</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => onDeleteBet(bet.id)} className="bg-destructive text-destructive-foreground">{t('delete')}</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+
+                      {/* Parlay preview legs */}
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {legs.slice(0, 4).map((leg, idx) => (
+                          <div key={idx} className="flex items-center gap-1 bg-muted/60 rounded-md px-2 py-1 text-xs">
+                            <span>{SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}</span>
+                            <span className="font-medium truncate max-w-[100px]">{leg.selection}</span>
+                            <span className="text-muted-foreground font-mono">@{formatOdds(leg.odds)}</span>
+                          </div>
+                        ))}
+                        {legs.length > 4 && (
+                          <div className="flex items-center bg-muted/60 rounded-md px-2 py-1 text-xs text-muted-foreground">
+                            +{legs.length - 4}
+                          </div>
                         )}
-                      </Collapsible>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                      </div>
+
+                      {/* Stats row */}
+                      <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex items-center gap-4 text-sm">
+                          <div className="flex flex-col items-center">
+                            <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{language === 'fr' ? 'Cote' : 'Odds'}</span>
+                            <span className="font-bold font-mono text-primary">{formatOdds(bet.odds_taken)}</span>
+                          </div>
+                          <div className="w-px h-8 bg-border" />
+                          <div className="flex flex-col items-center">
+                            <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{language === 'fr' ? 'Mise' : 'Stake'}</span>
+                            <span className="font-semibold font-mono">{formatUnits(bet.units, currency)}</span>
+                          </div>
+                          <div className="w-px h-8 bg-border" />
+                          <div className="flex flex-col items-center">
+                            <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{t('profit')}</span>
+                            <span className={cn("font-bold font-mono", bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : '')}>
+                              {formatUnits(bet.profit, currency)}
+                            </span>
+                          </div>
+                        </div>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="outline" size="sm" className="gap-1 text-xs h-7">
+                            {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                            {language === 'fr' ? 'Détails' : 'Details'}
+                          </Button>
+                        </CollapsibleTrigger>
+                      </div>
+                    </div>
+
+                    {/* Expanded parlay legs */}
+                    <CollapsibleContent>
+                      <div className="border-t border-primary/10 bg-muted/20 px-4 py-3">
+                        <div className="relative">
+                          {legs.length > 1 && (
+                            <div className="absolute left-5 top-5 bottom-5 w-0.5 bg-gradient-to-b from-primary/30 via-primary/10 to-primary/30" />
+                          )}
+                          <div className="grid gap-2">
+                            {legs.map((leg, index) => (
+                              <div key={index} className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border/50 shadow-sm relative">
+                                <div className="relative z-10 flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 border-2 border-primary/20 shrink-0">
+                                  <span className="text-xs font-bold text-primary">{index + 1}</span>
+                                </div>
+                                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-muted text-base shrink-0">
+                                  {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="font-semibold text-sm truncate">{leg.match_name}</p>
+                                    {leg.league && <Badge variant="outline" className="text-[10px] h-4">{leg.league}</Badge>}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">{leg.bet_type}: <span className="text-foreground font-medium">{leg.selection}</span></p>
+                                </div>
+                                <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-xs shrink-0">
+                                  @{formatOdds(leg.odds)}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="mt-3 pt-3 border-t border-border/30 flex items-center justify-between text-xs text-muted-foreground">
+                          <span>{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'} <strong className="text-primary font-mono">{formatOdds(legs.reduce((acc, l) => acc * (l.odds || 1), 1))}</strong></span>
+                          <span>{language === 'fr' ? 'Gain potentiel:' : 'Potential:'} <strong className="text-success font-mono">{formatCurrency(bet.units * legs.reduce((acc, l) => acc * (l.odds || 1), 1), currency)}</strong></span>
+                        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </div>
+                </Collapsible>
+              ) : (
+                /* ===== SINGLE BET CARD ===== */
+                <div key={bet.id} className="rounded-xl border bg-card overflow-hidden shadow-sm hover:shadow-md transition-all">
+                  {/* Result accent bar */}
+                  <div className={cn("h-1", 
+                    bet.result === 'WIN' ? 'bg-success' : 
+                    bet.result === 'LOSS' ? 'bg-destructive' : 
+                    bet.result === 'PUSH' ? 'bg-secondary' : 'bg-warning'
+                  )} />
+                  
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      {/* Left: sport icon + info */}
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted text-xl shrink-0">
+                          {getSportIcon(bet.sport)}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                            <p className="font-semibold text-sm truncate">{bet.match_name}</p>
+                            {bet.league && <Badge variant="outline" className="text-[10px] h-4">{bet.league}</Badge>}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {bet.bet_type}: <span className="text-foreground font-medium">{bet.selection}</span>
+                          </p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {new Date(bet.bet_date).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
+                            {bet.notes && <span className="ml-2 italic">— {bet.notes}</span>}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Right: result + actions */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-auto p-1 flex items-center gap-1">
+                              {getResultBadge(bet.result)}
+                              <Edit2 className="w-3 h-3 text-muted-foreground" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleQuickResult(bet, 'WIN')} className="text-success">✅ {t('won')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleQuickResult(bet, 'LOSS')} className="text-destructive">❌ {t('lost')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleQuickResult(bet, 'PUSH')}>➖ {t('push')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleQuickResult(bet, 'PENDING')} className="text-warning">⏳ {t('pending')}</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>{t('confirmDelete')}</AlertDialogTitle>
+                              <AlertDialogDescription>{t('deleteWarning')}</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => onDeleteBet(bet.id)} className="bg-destructive text-destructive-foreground">{t('delete')}</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+
+                    {/* Stats row */}
+                    <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/50">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{language === 'fr' ? 'Cote' : 'Odds'}</span>
+                        <span className="font-bold font-mono text-sm">{formatOdds(bet.odds_taken)}</span>
+                      </div>
+                      <div className="w-px h-8 bg-border" />
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{language === 'fr' ? 'Mise' : 'Stake'}</span>
+                        <span className="font-semibold font-mono text-sm">{formatUnits(bet.units, currency)}</span>
+                      </div>
+                      <div className="w-px h-8 bg-border" />
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase text-muted-foreground tracking-wide">{t('profit')}</span>
+                        <span className={cn("font-bold font-mono text-sm", bet.profit > 0 ? 'text-success' : bet.profit < 0 ? 'text-destructive' : '')}>
+                          {formatUnits(bet.profit, currency)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         <p className="text-sm text-muted-foreground text-center">

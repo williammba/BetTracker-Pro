@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { Bet, BetFormData, BetStats, BetResult, ParlayLegData } from '@/types/bet';
+import { Bet, BetFormData, BetStats, BetResult, ParlayLegData, LegResult } from '@/types/bet';
 import { calculateProfit, calculateCLV } from '@/lib/odds';
 import { useProfile } from './useProfile';
 import type { Json } from '@/integrations/supabase/types';
@@ -138,6 +138,69 @@ export function useBets() {
     },
   });
 
+  // Update a single leg's result in a parlay and auto-calculate overall result + profit
+  const updateLegResult = useMutation({
+    mutationFn: async ({ betId, legIndex, legResult }: { betId: string; legIndex: number; legResult: LegResult }) => {
+      if (!user) throw new Error('Not authenticated');
+      
+      const bet = bets.find(b => b.id === betId);
+      if (!bet || !bet.legs) throw new Error('Bet not found or no legs');
+
+      const updatedLegs = [...bet.legs];
+      updatedLegs[legIndex] = { ...updatedLegs[legIndex], result: legResult };
+
+      // Auto-calculate parlay result based on leg results
+      const allResults = updatedLegs.map(l => l.result || 'PENDING');
+      const hasLoss = allResults.includes('LOSS');
+      const allSettled = allResults.every(r => r !== 'PENDING');
+      const nonPushLegs = updatedLegs.filter(l => l.result !== 'PUSH');
+
+      let parlayResult: BetResult = 'PENDING';
+      let profit = 0;
+
+      if (hasLoss) {
+        parlayResult = 'LOSS';
+        profit = -bet.units;
+      } else if (allSettled) {
+        if (nonPushLegs.length === 0) {
+          parlayResult = 'PUSH';
+          profit = 0;
+        } else {
+          parlayResult = 'WIN';
+          // Recalculate odds excluding push legs (push = odds 1.00)
+          const adjustedOdds = nonPushLegs.reduce((acc, l) => acc * l.odds, 1);
+          profit = calculateProfit(bet.units, adjustedOdds);
+        }
+      }
+
+      const legsJson = updatedLegs.map(leg => ({
+        match_name: leg.match_name,
+        sport: leg.sport,
+        league: leg.league,
+        bet_type: leg.bet_type,
+        selection: leg.selection,
+        odds: leg.odds,
+        result: leg.result || 'PENDING',
+      }));
+
+      const { error } = await supabase
+        .from('bets')
+        .update({ 
+          legs: legsJson as unknown as never,
+          result: parlayResult,
+          profit,
+          odds_taken: nonPushLegs.length > 0 ? nonPushLegs.reduce((acc, l) => acc * l.odds, 1) : bet.odds_taken,
+        } as never)
+        .eq('id', betId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bets', user?.id] });
+    },
+  });
+
   // Calculate stats
   const stats: BetStats = {
     totalBets: bets.length,
@@ -190,6 +253,7 @@ export function useBets() {
     addBet: addBet.mutate,
     updateBet: updateBet.mutate,
     deleteBet: deleteBet.mutate,
+    updateLegResult: updateLegResult.mutate,
     isAdding: addBet.isPending,
     isUpdating: updateBet.isPending,
     isDeleting: deleteBet.isPending,

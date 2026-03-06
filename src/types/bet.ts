@@ -22,6 +22,8 @@ export interface Bet {
   updated_at: string;
 }
 
+export type LegResult = 'WIN' | 'LOSS' | 'PUSH' | 'PENDING';
+
 export interface ParlayLegData {
   id: string;
   match_name: string;
@@ -30,6 +32,7 @@ export interface ParlayLegData {
   bet_type: string;
   selection: string;
   odds: number;
+  result?: LegResult;
 }
 
 export interface BetFormData {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bet, SPORTS, BetResult } from '@/types/bet';
+import { Bet, SPORTS, BetResult, LegResult } from '@/types/bet';
 import { formatOdds, formatCurrency, formatUnits } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useAuth } from '@/hooks/useAuth';
@@ -22,12 +22,13 @@ interface BetsHistoryProps {
   currency: string;
   onUpdateBet: (params: { id: string; data: Partial<Bet> }) => void;
   onDeleteBet: (id: string) => void;
+  onUpdateLegResult: (params: { betId: string; legIndex: number; legResult: LegResult }) => void;
 }
 
 type SortField = 'bet_date' | 'profit' | 'odds_taken' | 'units';
 type SortOrder = 'asc' | 'desc';
 
-export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHistoryProps) {
+export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet, onUpdateLegResult }: BetsHistoryProps) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
@@ -278,7 +279,7 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
             filteredBets.map(bet => {
               const betHasLegs = hasLegs(bet);
               const isExpanded = expandedBets.has(bet.id);
-              const legs = betHasLegs ? (bet.legs as Array<{ match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number }>) : [];
+              const legs = betHasLegs ? (bet.legs as Array<{ match_name: string; sport: string; league: string; bet_type: string; selection: string; odds: number; result?: LegResult }>) : [];
 
               return betHasLegs ? (
                 /* ===== PARLAY CARD ===== */
@@ -336,13 +337,19 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
 
                       {/* Parlay preview legs */}
                       <div className="flex flex-wrap gap-1.5 mb-3">
-                        {legs.slice(0, 4).map((leg, idx) => (
-                          <div key={idx} className="flex items-center gap-1 bg-muted/60 rounded-md px-2 py-1 text-xs">
-                            <span>{SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}</span>
-                            <span className="font-medium truncate max-w-[100px]">{leg.selection}</span>
-                            <span className="text-muted-foreground font-mono">@{formatOdds(leg.odds)}</span>
-                          </div>
-                        ))}
+                        {legs.slice(0, 4).map((leg, idx) => {
+                          const lr = leg.result || 'PENDING';
+                          return (
+                            <div key={idx} className={cn(
+                              "flex items-center gap-1 rounded-md px-2 py-1 text-xs border",
+                              lr === 'WIN' ? 'bg-success/10 border-success/30' : lr === 'LOSS' ? 'bg-destructive/10 border-destructive/30' : lr === 'PUSH' ? 'bg-secondary/10 border-secondary/30' : 'bg-muted/60 border-transparent'
+                            )}>
+                              <span>{lr === 'WIN' ? '✅' : lr === 'LOSS' ? '❌' : lr === 'PUSH' ? '➖' : (SPORTS.find(s => s.value === leg.sport)?.icon || '🏅')}</span>
+                              <span className="font-medium truncate max-w-[100px]">{leg.selection}</span>
+                              <span className="text-muted-foreground font-mono">@{formatOdds(leg.odds)}</span>
+                            </div>
+                          );
+                        })}
                         {legs.length > 4 && (
                           <div className="flex items-center bg-muted/60 rounded-md px-2 py-1 text-xs text-muted-foreground">
                             +{legs.length - 4}
@@ -387,31 +394,82 @@ export function BetsHistory({ bets, currency, onUpdateBet, onDeleteBet }: BetsHi
                             <div className="absolute left-5 top-5 bottom-5 w-0.5 bg-gradient-to-b from-primary/30 via-primary/10 to-primary/30" />
                           )}
                           <div className="grid gap-2">
-                            {legs.map((leg, index) => (
-                              <div key={index} className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border/50 shadow-sm relative">
-                                <div className="relative z-10 flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 border-2 border-primary/20 shrink-0">
-                                  <span className="text-xs font-bold text-primary">{index + 1}</span>
-                                </div>
-                                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-muted text-base shrink-0">
-                                  {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="font-semibold text-sm truncate">{leg.match_name}</p>
-                                    {leg.league && <Badge variant="outline" className="text-[10px] h-4">{leg.league}</Badge>}
+                            {legs.map((leg, index) => {
+                              const legRes = leg.result || 'PENDING';
+                              const legBorderColor = legRes === 'WIN' ? 'border-success/50 bg-success/5' : legRes === 'LOSS' ? 'border-destructive/50 bg-destructive/5' : legRes === 'PUSH' ? 'border-secondary/50 bg-secondary/5' : 'border-border/50';
+                              
+                              return (
+                                <div key={index} className={cn("flex items-center gap-3 p-3 rounded-lg border shadow-sm relative transition-colors", legBorderColor)}>
+                                  <div className="relative z-10 flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 border-2 border-primary/20 shrink-0">
+                                    <span className="text-xs font-bold text-primary">{index + 1}</span>
                                   </div>
-                                  <p className="text-xs text-muted-foreground">{leg.bet_type}: <span className="text-foreground font-medium">{leg.selection}</span></p>
+                                  <div className="flex items-center justify-center w-7 h-7 rounded-md bg-muted text-base shrink-0">
+                                    {SPORTS.find(s => s.value === leg.sport)?.icon || '🏅'}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <p className="font-semibold text-sm truncate">{leg.match_name}</p>
+                                      {leg.league && <Badge variant="outline" className="text-[10px] h-4">{leg.league}</Badge>}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">{leg.bet_type}: <span className="text-foreground font-medium">{leg.selection}</span></p>
+                                  </div>
+                                  <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-xs shrink-0">
+                                    @{formatOdds(leg.odds)}
+                                  </Badge>
+                                  {/* Leg result buttons */}
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); onUpdateLegResult({ betId: bet.id, legIndex: index, legResult: 'WIN' }); }}
+                                      className={cn(
+                                        "w-7 h-7 rounded-md text-sm transition-all border",
+                                        legRes === 'WIN' ? 'bg-success text-success-foreground border-success scale-110 shadow-md' : 'bg-muted/50 border-border/50 hover:bg-success/20 hover:border-success/50'
+                                      )}
+                                      title={language === 'fr' ? 'Gagné' : 'Won'}
+                                    >✅</button>
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); onUpdateLegResult({ betId: bet.id, legIndex: index, legResult: 'LOSS' }); }}
+                                      className={cn(
+                                        "w-7 h-7 rounded-md text-sm transition-all border",
+                                        legRes === 'LOSS' ? 'bg-destructive text-destructive-foreground border-destructive scale-110 shadow-md' : 'bg-muted/50 border-border/50 hover:bg-destructive/20 hover:border-destructive/50'
+                                      )}
+                                      title={language === 'fr' ? 'Perdu' : 'Lost'}
+                                    >❌</button>
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); onUpdateLegResult({ betId: bet.id, legIndex: index, legResult: 'PUSH' }); }}
+                                      className={cn(
+                                        "w-7 h-7 rounded-md text-sm transition-all border",
+                                        legRes === 'PUSH' ? 'bg-secondary text-secondary-foreground border-secondary scale-110 shadow-md' : 'bg-muted/50 border-border/50 hover:bg-secondary/20 hover:border-secondary/50'
+                                      )}
+                                      title="Push"
+                                    >➖</button>
+                                    {legRes !== 'PENDING' && (
+                                      <button
+                                        onClick={(e) => { e.stopPropagation(); onUpdateLegResult({ betId: bet.id, legIndex: index, legResult: 'PENDING' }); }}
+                                        className="w-7 h-7 rounded-md text-sm transition-all border bg-muted/50 border-border/50 hover:bg-warning/20 hover:border-warning/50"
+                                        title={language === 'fr' ? 'Réinitialiser' : 'Reset'}
+                                      >↩️</button>
+                                    )}
+                                  </div>
                                 </div>
-                                <Badge className="bg-primary/10 text-primary border-primary/20 font-mono text-xs shrink-0">
-                                  @{formatOdds(leg.odds)}
-                                </Badge>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
-                        <div className="mt-3 pt-3 border-t border-border/30 flex items-center justify-between text-xs text-muted-foreground">
-                          <span>{language === 'fr' ? 'Cote combinée:' : 'Combined odds:'} <strong className="text-primary font-mono">{formatOdds(legs.reduce((acc, l) => acc * (l.odds || 1), 1))}</strong></span>
-                          <span>{language === 'fr' ? 'Gain potentiel:' : 'Potential:'} <strong className="text-success font-mono">{formatCurrency(bet.units * legs.reduce((acc, l) => acc * (l.odds || 1), 1), currency)}</strong></span>
+                        {/* Parlay summary with live status */}
+                        <div className="mt-3 pt-3 border-t border-border/30 space-y-2">
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>{language === 'fr' ? 'Progression:' : 'Progress:'} <strong>{legs.filter(l => l.result && l.result !== 'PENDING').length}/{legs.length}</strong> {language === 'fr' ? 'legs résolues' : 'legs settled'}</span>
+                            <span>{language === 'fr' ? 'Cote ajustée:' : 'Adjusted odds:'} <strong className="text-primary font-mono">{formatOdds(legs.filter(l => l.result !== 'PUSH').reduce((acc, l) => acc * (l.odds || 1), 1))}</strong></span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex gap-2">
+                              <span className="text-success">✅ {legs.filter(l => l.result === 'WIN').length}</span>
+                              <span className="text-destructive">❌ {legs.filter(l => l.result === 'LOSS').length}</span>
+                              <span className="text-muted-foreground">➖ {legs.filter(l => l.result === 'PUSH').length}</span>
+                              <span className="text-warning">⏳ {legs.filter(l => !l.result || l.result === 'PENDING').length}</span>
+                            </div>
+                            <span>{language === 'fr' ? 'Gain potentiel:' : 'Potential:'} <strong className="text-success font-mono">{formatCurrency(bet.units * legs.filter(l => l.result !== 'PUSH').reduce((acc, l) => acc * (l.odds || 1), 1), currency)}</strong></span>
+                          </div>
                         </div>
                       </div>
                     </CollapsibleContent>

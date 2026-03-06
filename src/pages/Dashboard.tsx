@@ -18,7 +18,7 @@ import { LogOut, LayoutDashboard, PlusCircle, List, Settings, Loader2, Moon, Sun
 export default function Dashboard() {
   const { user, signOut } = useAuth();
   const { profile } = useProfile();
-  const { bets, stats, isLoading, addBet, updateBet, deleteBet, isAdding } = useBets();
+  const { bets, stats, isLoading, addBet, updateBet, deleteBet, updateLegResult, isAdding } = useBets();
   const { t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -116,6 +116,7 @@ export default function Dashboard() {
               currency={currency}
               onUpdateBet={updateBet}
               onDeleteBet={deleteBet}
+              onUpdateLegResult={updateLegResult}
             />
           </TabsContent>
 

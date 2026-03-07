@@ -1,7 +1,6 @@
 import { BetStats } from '@/types/bet';
 import { formatCurrency, formatPercent, formatUnits } from '@/lib/odds';
 import { useLanguage } from '@/hooks/useLanguage';
-import { Card } from '@/components/ui/card';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -19,148 +18,112 @@ interface StatsCardsProps {
   currency: string;
 }
 
+interface StatCardProps {
+  label: string;
+  value: string;
+  subtitle?: string;
+  icon: React.ReactNode;
+  iconBgClass: string;
+  valueClass?: string;
+}
+
+function StatCard({ label, value, subtitle, icon, iconBgClass, valueClass = 'text-foreground' }: StatCardProps) {
+  return (
+    <div className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-border">
+      <div className="absolute top-0 left-0 right-0 h-[3px] gradient-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1 min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className={cn("text-2xl font-bold tracking-tight animate-number-up", valueClass)}>
+            {value}
+          </p>
+          {subtitle && (
+            <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
+          )}
+        </div>
+        <div className={cn("flex-shrink-0 p-2.5 rounded-xl", iconBgClass)}>
+          {icon}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StatsCards({ stats, currency }: StatsCardsProps) {
   const { t } = useLanguage();
   const profitColor = stats.totalProfit >= 0 ? 'text-success' : 'text-destructive';
   const roiColor = stats.roi >= 0 ? 'text-success' : 'text-destructive';
   
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      {/* Bankroll */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('bankroll')}</p>
-            <p className={cn("text-2xl font-bold animate-number-up", profitColor)}>
-              {formatCurrency(stats.currentBankroll, currency)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Initial: {formatCurrency(stats.initialBankroll, currency)}
-            </p>
-          </div>
-          <div className={cn("p-3 rounded-full", stats.totalProfit >= 0 ? 'bg-success/20' : 'bg-destructive/20')}>
-            {stats.totalProfit >= 0 ? (
-              <TrendingUp className="w-6 h-6 text-success" />
-            ) : (
-              <TrendingDown className="w-6 h-6 text-destructive" />
-            )}
-          </div>
-        </div>
-      </Card>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <StatCard
+        label={t('bankroll')}
+        value={formatCurrency(stats.currentBankroll, currency)}
+        subtitle={`Initial: ${formatCurrency(stats.initialBankroll, currency)}`}
+        icon={stats.totalProfit >= 0 
+          ? <TrendingUp className="w-5 h-5 text-success" /> 
+          : <TrendingDown className="w-5 h-5 text-destructive" />}
+        iconBgClass={stats.totalProfit >= 0 ? 'bg-success/10' : 'bg-destructive/10'}
+        valueClass={profitColor}
+      />
 
-      {/* Profit */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('totalProfit')}</p>
-            <p className={cn("text-2xl font-bold animate-number-up", profitColor)}>
-              {formatCurrency(stats.totalProfit, currency)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {formatUnits(stats.totalProfit, currency)}
-            </p>
-          </div>
-          <div className={cn("p-3 rounded-full", stats.totalProfit >= 0 ? 'bg-success/20' : 'bg-destructive/20')}>
-            <DollarSign className={cn("w-6 h-6", profitColor)} />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('totalProfit')}
+        value={formatCurrency(stats.totalProfit, currency)}
+        subtitle={formatUnits(stats.totalProfit, currency)}
+        icon={<DollarSign className={cn("w-5 h-5", profitColor)} />}
+        iconBgClass={stats.totalProfit >= 0 ? 'bg-success/10' : 'bg-destructive/10'}
+        valueClass={profitColor}
+      />
 
-      {/* ROI / Yield */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('roiYield')}</p>
-            <p className={cn("text-2xl font-bold animate-number-up", roiColor)}>
-              {formatPercent(stats.roi)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t('odds')}: {stats.avgOdds.toFixed(2)}
-            </p>
-          </div>
-          <div className={cn("p-3 rounded-full", stats.roi >= 0 ? 'bg-success/20' : 'bg-destructive/20')}>
-            <BarChart3 className={cn("w-6 h-6", roiColor)} />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('roiYield')}
+        value={formatPercent(stats.roi)}
+        subtitle={`${t('odds')}: ${stats.avgOdds.toFixed(2)}`}
+        icon={<BarChart3 className={cn("w-5 h-5", roiColor)} />}
+        iconBgClass={stats.roi >= 0 ? 'bg-success/10' : 'bg-destructive/10'}
+        valueClass={roiColor}
+      />
 
-      {/* Win Rate */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('winRate')}</p>
-            <p className="text-2xl font-bold animate-number-up text-foreground">
-              {stats.winRate.toFixed(1)}%
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {stats.totalBets} {t('bets')}
-            </p>
-          </div>
-          <div className="p-3 rounded-full bg-accent/20">
-            <Target className="w-6 h-6 text-accent" />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('winRate')}
+        value={`${stats.winRate.toFixed(1)}%`}
+        subtitle={`${stats.totalBets} ${t('bets')}`}
+        icon={<Target className="w-5 h-5 text-accent" />}
+        iconBgClass="bg-accent/10"
+      />
 
-      {/* Wins */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('wins')}</p>
-            <p className="text-2xl font-bold text-success animate-number-up">
-              {stats.wins}
-            </p>
-          </div>
-          <div className="p-3 rounded-full bg-success/20">
-            <Trophy className="w-6 h-6 text-success" />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('wins')}
+        value={`${stats.wins}`}
+        icon={<Trophy className="w-5 h-5 text-success" />}
+        iconBgClass="bg-success/10"
+        valueClass="text-success"
+      />
 
-      {/* Losses */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('losses')}</p>
-            <p className="text-2xl font-bold text-destructive animate-number-up">
-              {stats.losses}
-            </p>
-          </div>
-          <div className="p-3 rounded-full bg-destructive/20">
-            <TrendingDown className="w-6 h-6 text-destructive" />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('losses')}
+        value={`${stats.losses}`}
+        icon={<TrendingDown className="w-5 h-5 text-destructive" />}
+        iconBgClass="bg-destructive/10"
+        valueClass="text-destructive"
+      />
 
-      {/* Push */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('pushes')}</p>
-            <p className="text-2xl font-bold text-muted-foreground animate-number-up">
-              {stats.pushes}
-            </p>
-          </div>
-          <div className="p-3 rounded-full bg-muted">
-            <MinusCircle className="w-6 h-6 text-muted-foreground" />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('pushes')}
+        value={`${stats.pushes}`}
+        icon={<MinusCircle className="w-5 h-5 text-muted-foreground" />}
+        iconBgClass="bg-muted"
+        valueClass="text-muted-foreground"
+      />
 
-      {/* Pending */}
-      <Card className="stat-card bg-card">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{t('pending')}</p>
-            <p className="text-2xl font-bold text-warning animate-number-up">
-              {stats.pending}
-            </p>
-          </div>
-          <div className="p-3 rounded-full bg-warning/20">
-            <Clock className="w-6 h-6 text-warning" />
-          </div>
-        </div>
-      </Card>
+      <StatCard
+        label={t('pending')}
+        value={`${stats.pending}`}
+        icon={<Clock className="w-5 h-5 text-warning" />}
+        iconBgClass="bg-warning/10"
+        valueClass="text-warning"
+      />
     </div>
   );
 }

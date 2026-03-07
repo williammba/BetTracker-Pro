@@ -1,9 +1,11 @@
 import { Bet } from '@/types/bet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, Legend } from 'recharts';
 import { useMemo } from 'react';
 import { SPORTS } from '@/types/bet';
 import { useLanguage } from '@/hooks/useLanguage';
+import { TrendingUp, PieChart as PieIcon, BarChart3 } from 'lucide-react';
 
 interface BankrollChartProps {
   bets: Bet[];
@@ -14,12 +16,10 @@ export function BankrollChart({ bets, initialBankroll }: BankrollChartProps) {
   const { t, language } = useLanguage();
   
   const chartData = useMemo(() => {
-    // Sort bets by date
     const sortedBets = [...bets]
       .filter(b => b.result !== 'PENDING')
       .sort((a, b) => new Date(a.bet_date).getTime() - new Date(b.bet_date).getTime());
     
-    // Calculate cumulative bankroll
     let cumulative = initialBankroll;
     const startLabel = language === 'fr' ? 'Début' : 'Start';
     const data = [{ date: startLabel, bankroll: initialBankroll }];
@@ -35,34 +35,51 @@ export function BankrollChart({ bets, initialBankroll }: BankrollChartProps) {
     return data;
   }, [bets, initialBankroll, language]);
 
+  const trend = chartData.length > 1 ? chartData[chartData.length - 1].bankroll - chartData[0].bankroll : 0;
+
   return (
-    <Card className="col-span-2">
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          📈 {t('bankrollEvolution')}
-        </CardTitle>
+    <Card className="col-span-2 overflow-hidden">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-primary" />
+            {t('bankrollEvolution')}
+          </CardTitle>
+          <Badge variant={trend >= 0 ? 'default' : 'destructive'} className="text-xs font-mono">
+            {trend >= 0 ? '+' : ''}{trend.toFixed(2)}
+          </Badge>
+        </div>
       </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+      <CardContent className="pt-2">
+        <ResponsiveContainer width="100%" height={280}>
           <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-            <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 12 }} />
+            <defs>
+              <linearGradient id="bankrollGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.2}/>
+                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
+            <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} width={60} />
             <Tooltip 
               formatter={(value: number) => [`${value.toFixed(2)}`, t('bankroll')]}
               contentStyle={{ 
                 backgroundColor: 'hsl(var(--card))', 
                 border: '1px solid hsl(var(--border))',
-                borderRadius: '8px',
+                borderRadius: '10px',
+                boxShadow: '0 4px 12px hsl(var(--foreground) / 0.08)',
+                fontSize: '13px',
               }}
             />
             <Line 
               type="monotone" 
               dataKey="bankroll" 
               stroke="hsl(var(--primary))" 
-              strokeWidth={3}
-              dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 4 }}
-              activeDot={{ r: 6, fill: 'hsl(var(--primary))' }}
+              strokeWidth={2.5}
+              dot={false}
+              activeDot={{ r: 5, fill: 'hsl(var(--primary))', stroke: 'hsl(var(--card))', strokeWidth: 2 }}
+              fill="url(#bankrollGradient)"
             />
           </LineChart>
         </ResponsiveContainer>
@@ -103,21 +120,25 @@ export function SportsPieChart({ bets }: SportsPieChartProps) {
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">🏆 {t('distributionBySport')}</CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base font-semibold flex items-center gap-2">
+          <PieIcon className="w-4 h-4 text-accent" />
+          {t('distributionBySport')}
+        </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-2">
         <ResponsiveContainer width="100%" height={250}>
           <PieChart>
             <Pie
               data={chartData}
               cx="50%"
               cy="50%"
-              innerRadius={60}
+              innerRadius={55}
               outerRadius={80}
-              paddingAngle={5}
+              paddingAngle={4}
               dataKey="value"
+              strokeWidth={0}
               label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
             >
               {chartData.map((_, index) => (
@@ -129,7 +150,9 @@ export function SportsPieChart({ bets }: SportsPieChartProps) {
               contentStyle={{ 
                 backgroundColor: 'hsl(var(--card))', 
                 border: '1px solid hsl(var(--border))',
-                borderRadius: '8px',
+                borderRadius: '10px',
+                boxShadow: '0 4px 12px hsl(var(--foreground) / 0.08)',
+                fontSize: '13px',
               }}
             />
           </PieChart>
@@ -167,26 +190,31 @@ export function BetTypeBarChart({ bets }: BetTypeBarChartProps) {
   }, [bets, t]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">📊 {t('performanceByType')}</CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base font-semibold flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-secondary" />
+          {t('performanceByType')}
+        </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-2">
         <ResponsiveContainer width="100%" height={250}>
-          <BarChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 12 }} />
+          <BarChart data={chartData} barGap={4}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
+            <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
             <Tooltip 
               contentStyle={{ 
                 backgroundColor: 'hsl(var(--card))', 
                 border: '1px solid hsl(var(--border))',
-                borderRadius: '8px',
+                borderRadius: '10px',
+                boxShadow: '0 4px 12px hsl(var(--foreground) / 0.08)',
+                fontSize: '13px',
               }}
             />
-            <Legend />
-            <Bar dataKey={t('wins')} fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
-            <Bar dataKey={t('losses')} fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+            <Legend wrapperStyle={{ fontSize: '12px' }} />
+            <Bar dataKey={t('wins')} fill="hsl(var(--success))" radius={[6, 6, 0, 0]} />
+            <Bar dataKey={t('losses')} fill="hsl(var(--destructive))" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

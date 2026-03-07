@@ -1,7 +1,8 @@
 import { BetStats } from '@/types/bet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLanguage } from '@/hooks/useLanguage';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Crosshair, Info } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CLVAnalysisProps {
   stats: BetStats;
@@ -16,85 +17,83 @@ export function CLVAnalysis({ stats }: CLVAnalysisProps) {
   const onLinePercent = totalWithCLV > 0 ? (stats.clvOnLine / totalWithCLV) * 100 : 0;
 
   const clvExplanation = language === 'fr' 
-    ? "Le Closing Line Value mesure si vous obtenez de meilleures cotes que le marché au moment de la clôture. Battre régulièrement la ligne de clôture est un indicateur fort d'un avantage à long terme."
-    : "Closing Line Value measures whether you get better odds than the market at closing time. Consistently beating the closing line is a strong indicator of long-term edge.";
+    ? "Le CLV mesure si vous obtenez de meilleures cotes que le marché à la clôture. Battre la ligne régulièrement indique un avantage à long terme."
+    : "CLV measures whether you get better odds than the market at closing. Consistently beating the line indicates long-term edge.";
 
   const addClvMessage = language === 'fr'
     ? "Ajoutez des cotes de clôture à vos paris pour voir l'analyse CLV"
     : "Add closing odds to your bets to see CLV analysis";
 
-  const whatIsCLV = language === 'fr' ? "Qu'est-ce que le CLV ?" : "What is CLV?";
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          🎯 {t('clvAnalysis')}
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base font-semibold flex items-center gap-2">
+          <Crosshair className="w-4 h-4 text-primary" />
+          {t('clvAnalysis')}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-5">
         {totalWithCLV === 0 ? (
-          <p className="text-muted-foreground text-center py-4">
-            {addClvMessage}
-          </p>
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="p-3 rounded-full bg-muted mb-3">
+              <Crosshair className="w-6 h-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm text-muted-foreground max-w-[260px]">
+              {addClvMessage}
+            </p>
+          </div>
         ) : (
           <>
-            {/* CLV Summary */}
-            <div className="grid grid-cols-3 gap-4">
-              <div className="text-center p-4 rounded-lg bg-success/10 border border-success/20">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <TrendingUp className="w-5 h-5 text-success" />
-                  <span className="text-sm font-medium text-success">{t('beatLine')}</span>
-                </div>
-                <p className="text-2xl font-bold text-success">{stats.clvBeats}</p>
+            {/* CLV Summary - Compact Cards */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="text-center p-3 rounded-xl bg-success/5 border border-success/15">
+                <TrendingUp className="w-4 h-4 text-success mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-success">{stats.clvBeats}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-success/70 mt-0.5">{t('beatLine')}</p>
                 <p className="text-xs text-muted-foreground">{beatPercent.toFixed(1)}%</p>
               </div>
 
-              <div className="text-center p-4 rounded-lg bg-muted border border-border">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Minus className="w-5 h-5 text-muted-foreground" />
-                  <span className="text-sm font-medium text-muted-foreground">{t('onLine')}</span>
-                </div>
-                <p className="text-2xl font-bold text-foreground">{stats.clvOnLine}</p>
+              <div className="text-center p-3 rounded-xl bg-muted/50 border border-border/60">
+                <Minus className="w-4 h-4 text-muted-foreground mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-foreground">{stats.clvOnLine}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mt-0.5">{t('onLine')}</p>
                 <p className="text-xs text-muted-foreground">{onLinePercent.toFixed(1)}%</p>
               </div>
 
-              <div className="text-center p-4 rounded-lg bg-destructive/10 border border-destructive/20">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <TrendingDown className="w-5 h-5 text-destructive" />
-                  <span className="text-sm font-medium text-destructive">{t('behindLine')}</span>
-                </div>
-                <p className="text-2xl font-bold text-destructive">{stats.clvBehind}</p>
+              <div className="text-center p-3 rounded-xl bg-destructive/5 border border-destructive/15">
+                <TrendingDown className="w-4 h-4 text-destructive mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-destructive">{stats.clvBehind}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-destructive/70 mt-0.5">{t('behindLine')}</p>
                 <p className="text-xs text-muted-foreground">{behindPercent.toFixed(1)}%</p>
               </div>
             </div>
 
             {/* Progress Bar */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 <span className="text-success">{t('beatLine')}</span>
                 <span className="text-destructive">{t('behindLine')}</span>
               </div>
-              <div className="h-4 rounded-full overflow-hidden flex bg-muted">
+              <div className="h-2.5 rounded-full overflow-hidden flex bg-muted/50">
                 <div 
-                  className="h-full bg-success transition-all duration-500" 
+                  className="h-full bg-success rounded-l-full transition-all duration-700" 
                   style={{ width: `${beatPercent}%` }}
                 />
                 <div 
-                  className="h-full bg-muted-foreground/30 transition-all duration-500" 
+                  className="h-full bg-muted-foreground/20 transition-all duration-700" 
                   style={{ width: `${onLinePercent}%` }}
                 />
                 <div 
-                  className="h-full bg-destructive transition-all duration-500" 
+                  className="h-full bg-destructive rounded-r-full transition-all duration-700" 
                   style={{ width: `${behindPercent}%` }}
                 />
               </div>
             </div>
 
             {/* Explanation */}
-            <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-4">
-              <p className="font-medium mb-2">💡 {whatIsCLV}</p>
-              <p>{clvExplanation}</p>
+            <div className="flex gap-2.5 text-xs text-muted-foreground bg-muted/30 rounded-lg p-3 border border-border/40">
+              <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{clvExplanation}</p>
             </div>
           </>
         )}
